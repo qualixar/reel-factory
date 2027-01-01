@@ -109,6 +109,16 @@ fn graphic(c: &Clip, state: &State, media: &[Media]) -> String {
             false => String::new(),
         };
     }
+    if c.fx == "plate" {
+        let Some(m) = media.iter().find(|m| m.name == c.text && m.width > 0) else { return String::new() };
+        let from = c.num("in", c.from).clamp(0.0, m.dur.max(0.0));
+        let data = esc(&serde_json::to_string(&c.params).unwrap_or_else(|_| "{}".into()));
+        let vid = format!(
+            "<div class=\"t\"><video class=\"clip\" id=\"{id}-plate\" {} data-media-start=\"{}\" src=\"media/{}\" muted playsinline crossorigin=\"anonymous\" width=\"{}\" height=\"{}\"></video></div>",
+            timing(c, lane), n(from), esc(&m.file), m.width, m.height, id = c.id
+        );
+        return format!("<div class=\"clip fx plate\" id=\"{}\" {} data-fx=\"plate\" data-p=\"{data}\" style=\"{}\">{vid}</div>", c.id, timing(c, lane), style(c));
+    }
     let data = esc(&serde_json::to_string(&c.params).unwrap_or_else(|_| "{}".into()));
     format!("<div class=\"clip fx {fx}\" id=\"{}\" {} data-fx=\"{fx}\" data-p=\"{data}\" style=\"{}\">{}</div>", c.id, timing(c, lane), style(c), fx::markup(c, media), fx = c.fx)
 }

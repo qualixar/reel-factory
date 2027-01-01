@@ -1,0 +1,26 @@
+namespace reel_bloodshot
+
+pub fn select_canvas(mode: str) -> Canvas {
+    if mode == "hd60" {
+        return Canvas.hd_60()
+    }
+    if mode == "vertical30" {
+        return Canvas.vertical_30()
+    }
+    Canvas.vertical_60()
+}
+
+pub fn default_reel_plate_spec(mode: str, accent: str) -> str {
+    let canvas = select_canvas(mode)
+    let beat = plan_beat(canvas, 0, 2400, 80)
+    emit_celadon_params(canvas, beat, accent)
+}
+
+pub fn main() needs { std.sys.Env, std.sys.Stdio } fails { std.sys.IoError } {
+    let args = std.os.args()
+    let mode = if args.len() > 0 { args[0].clone() } else { "vertical60" }
+    let accent = if args.len() > 1 { args[1].clone() } else { "#FFC21A" }
+    let spec = default_reel_plate_spec(mode, accent)
+    spec.push("\n")
+    std.sys.Stdio.write_out(spec)?
+}

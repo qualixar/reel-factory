@@ -1,7 +1,7 @@
 {
   "name": "reel-factory",
-  "version": "0.1.0",
-  "description": "Edit your own clip into a reel, live on a timeline you can watch: cuts, captions, 3D worlds and sound, by the agent you already use.",
+  "version": "0.2.0",
+  "description": "Edit your own clip into a reel, live on a timeline you can watch: Rust core, cuts, captions, 3D worlds, Bloodshot MetalRT 3D plates and sound, by the agent you already use.",
   "author": {
     "name": "Varun Pratap Bhardwaj",
     "url": "https://qualixar.com"
@@ -16,7 +16,10 @@
     "video-editing",
     "captions",
     "mcp",
-    "hyperframes"
+    "hyperframes",
+    "blood",
+    "bloodshot",
+    "rust"
   ],
   "mcpServers": "./servers.json"
 }

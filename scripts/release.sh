@@ -7,7 +7,7 @@ export MACOSX_DEPLOYMENT_TARGET=13.0 RUSTFLAGS="--remap-path-prefix=$HOME=/build
 (cd "$here" && cargo build --release --locked)
 cp "$CARGO_TARGET_DIR/release/reel" "$whisper" "$here/LICENSE" "$here/CREDITS.md" "$here/assets/icon/AppIcon.icns" "$kit/"
 swiftc -O -suppress-warnings -target arm64-apple-macos13.0 "$here/assets/mac/cutout.swift" -o "$kit/$("$kit/reel" helper-name)"
-cp -R "$here/skills" "$here/plugin" "$here/assets/licenses" "$kit/"
+cp -R "$here/skills" "$here/plugin" "$here/assets/licenses" "$here/world/bloodshot" "$kit/"
 mkdir -p "$out"; file="$out/reel-factory-macos-arm64.tar.gz"
 tar -czf "$file" -C "$kit" .
 (cd "$out" && shasum -a 256 "$(basename "$file")" > "$(basename "$file").sha256")

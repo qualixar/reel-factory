@@ -100,6 +100,18 @@ EOF
 ## Pictures
 `"fx":"picture"` with `text` set to a file name puts a picture from the project's `images` folder on screen.
 
+## Bloodshot 3D MetalRT plates
+Bloodshot is installed alongside `reel` on Apple silicon. Use it when a beat calls for a hardware ray-traced 3D object, a transparent 3D overlay (`VP9 WebM` with straight alpha), or millisecond picture and audio QA:
+```bash
+reel bloodshot celadon --name cup3d --dur 2.4 --transparent yes --set glaze=0.4
+reel do --as claude:graphics <<'EOF'
+{"do":"add","id":"p1","track":"graphics","fx":"plate","text":"cup3d","start":1.2,"dur":2.4,"params":{"y":220,"size":820,"scale":1}}
+EOF
+```
+- `reel bloodshot` runs Bloodshot's CPU pre-render check (`--lint --json`) first and refuses a defective shot, then renders and brings the transparent `.webm` (or opaque `.mp4` with `--transparent no`) straight into `media/`.
+- `"fx":"plate"` layers any imported transparent 3D WebM, ProRes 4444 `.mov`, or B-roll video clip on `graphics`, synced to the timeline and placed with `x`, `y`, `size`, `scale` and `in`.
+- `reel qa` runs Bloodshot's WCAG 2.3.1 flash, picture-health and BS.1770-4 loudness QA on the finished video.
+
 ## HyperFrames blocks
 `"fx":"block:<name>"` installs and plays any block from the HyperFrames registry, fitted to the frame. Place it with `params` `x`, `y`, `scale`.
 Blocks come with sample text, so use them only when the sample suits the video or the block has no text.

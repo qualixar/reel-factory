@@ -64,6 +64,11 @@
       tl.fromTo(el, { scale: 1 }, { scale: 1.05, duration: d, ease: "none" }, t);
       leave(tl, el, t, d);
     },
+    plate: (el, t, d, p, tl) => {
+      const s = Number(p.scale ?? 1), op = Number(p.opacity ?? 1);
+      tl.fromTo(el, { scale: s * 0.94, opacity: 0 }, { scale: s, opacity: op, duration: Math.min(0.35, d * 0.25), ease: OUT }, t);
+      leave(tl, el, t, d, 0.2);
+    },
     counter: (el, t, d, p, tl) => {
       const out = el.querySelector(".n"), v = { n: Number(p.from ?? 0) }, to = Number(p.to ?? 100);
       tl.fromTo(el, { y: 70, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45, ease: OUT }, t);

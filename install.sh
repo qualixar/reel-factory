@@ -15,6 +15,10 @@ FFMPEG_SUM="8923876afa8db5585022d7860ec7e589af192f441c56793971276d450ed3bbfa"
 FFPROBE_SUM="d986a8ec7b030899fe66a8a288ed809a3543338705a3ce178cfb85869c5d80be"
 MODEL="ggml-large-v3-turbo-q5_0.bin"
 MODEL_SUM="394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2"
+BLOODSHOT="0.1.2"
+BLOODSHOT_URL="https://anoma.ly/release/bloodshot/files/9a9b5a9eac22d4604675dcdb46731542e06eed8762abd054b1802463f34bf0cb/bloodshot-0.1.2-macos-arm64.tar.gz"
+BLOODSHOT_SUM="9a9b5a9eac22d4604675dcdb46731542e06eed8762abd054b1802463f34bf0cb"
+BLOODSHOT_REQ='anchor apple generic and identifier "ly.anoma.bloodshot" and certificate leaf[subject.OU] = "5NZ4Q7NXJ4" and certificate leaf[field.1.2.840.113635.100.6.1.13] exists'
 HOME_DIR="$HOME/.reel"; TOOLS="$HOME_DIR/tools"; BIN="${REEL_BIN_DIR:-$HOME/.local/bin}"
 
 say() { printf '%s\n' "$*"; }
@@ -36,7 +40,7 @@ tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
 mkdir -p "$TOOLS/bin" "$HOME_DIR/models" "$HOME_DIR/bin" "$BIN"
 PATH="$PATH:$TOOLS/bin:$TOOLS/node/bin"; export PATH
 
-say "1/5 Reel Factory"
+say "1/6 Reel Factory"
 kit="${REEL_KIT:-}"
 if [ -z "$kit" ]; then
   kit="$tmp/kit.tar.gz"; base="https://github.com/$REPO/releases/latest/download/reel-factory-macos-arm64.tar.gz"
@@ -46,15 +50,16 @@ fi
 mkdir "$tmp/kit" && tar -xzf "$kit" -C "$tmp/kit"
 install -m 755 "$tmp/kit/reel" "$BIN/.reel-new" && mv -f "$BIN/.reel-new" "$BIN/reel"
 install -m 755 "$tmp"/kit/cutout-* "$HOME_DIR/bin/"
+[ -d "$tmp/kit/bloodshot" ] && { rm -rf "$HOME_DIR/bloodshot"; cp -R "$tmp/kit/bloodshot" "$HOME_DIR/bloodshot"; }
 have whisper-cli || install -m 755 "$tmp/kit/whisper-cli" "$TOOLS/bin/whisper-cli"
 
-say "2/5 Video tools"
+say "2/6 Video tools"
 if have ffmpeg && have ffprobe; then say "    FFmpeg is already here"; else
   get "$FF/ffmpeg-darwin-arm64.gz" "$tmp/ffmpeg.gz" "$FFMPEG_SUM"; get "$FF/ffprobe-darwin-arm64.gz" "$tmp/ffprobe.gz" "$FFPROBE_SUM"
   for t in ffmpeg ffprobe; do gunzip -c "$tmp/$t.gz" > "$TOOLS/bin/$t"; chmod 755 "$TOOLS/bin/$t"; done
 fi
 
-say "3/5 The film engine"
+say "3/6 The film engine"
 old=""; if have node; then [ "$(node -p 'process.versions.node.split(".")[0]')" -ge 22 ] || old=yes; fi
 if ! have node || [ -n "$old" ]; then
   get "https://nodejs.org/dist/$NODE/node-$NODE-darwin-arm64.tar.gz" "$tmp/node.tar.gz" "$NODE_SUM"
@@ -68,12 +73,21 @@ if have hyperframes; then say "    HyperFrames is already here"; else
 fi
 [ -z "$old" ] && [ ! -x "$TOOLS/node/bin/node" ] || ln -sf "$TOOLS/node/bin/node" "$TOOLS/bin/node"
 
-say "4/5 The speech model, so it can hear your words (574 MB, once)"
+say "4/6 The 3D MetalRT engine (Bloodshot $BLOODSHOT, 9 MB)"
+if have bloodshot; then say "    Bloodshot is already here"; else
+  get "$BLOODSHOT_URL" "$tmp/bloodshot.tar.gz" "$BLOODSHOT_SUM"
+  mkdir -p "$tmp/bloodshot" && tar --no-same-owner --no-same-permissions -xzf "$tmp/bloodshot.tar.gz" -C "$tmp/bloodshot" -- bloodshot
+  codesign --verify --strict --check-notarization -R="$BLOODSHOT_REQ" "$tmp/bloodshot/bloodshot" || stop "Bloodshot signature did not verify, so it was not used."
+  install -m 755 "$tmp/bloodshot/bloodshot" "$TOOLS/bin/.bloodshot-new" && mv -f "$TOOLS/bin/.bloodshot-new" "$TOOLS/bin/bloodshot"
+  [ -e "$BIN/bloodshot" ] || ln -sf "$TOOLS/bin/bloodshot" "$BIN/bloodshot"
+fi
+
+say "5/6 The speech model, so it can hear your words (574 MB, once)"
 if ls "$HOME_DIR"/models/ggml-*.bin "$HOME"/.cache/whisper.cpp/ggml-*.bin >/dev/null 2>&1; then say "    already here"; else
   get "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/$MODEL" "$HOME_DIR/models/$MODEL" "$MODEL_SUM"
 fi
 
-say "5/5 The app in your Applications folder"
+say "6/6 The app in your Applications folder"
 app="$HOME/Applications/Reel Factory.app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp "$tmp/kit/AppIcon.icns" "$app/Contents/Resources/AppIcon.icns"

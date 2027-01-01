@@ -33,6 +33,9 @@ pub fn problems(state: &State, media: &[Media]) -> Vec<String> {
     for c in state.clips.values().filter(|c| matches!(c.track, Track::Video | Track::Sound | Track::Music)) {
         if fx::sound(&c.src).is_none() && !media.iter().any(|m| m.name == c.src) { out.push(format!("{} uses {}, which is gone.", c.id, c.src)) }
     }
+    for c in state.clips.values().filter(|c| c.fx == "plate") {
+        if !media.iter().any(|m| m.name == c.text && m.width > 0) { out.push(format!("{} uses 3D plate {}, which is gone.", c.id, c.text)) }
+    }
     if state.clips.values().any(|c| c.fx == "custom" && !state.scenes.contains_key(&c.id)) { out.push("A scene was announced but never drawn.".into()) }
     if !state.parked.is_empty() { out.push(format!("{} hidden, because the words under {} were cut out.", if state.parked.len() == 1 { "1 piece is".into() } else { format!("{} pieces are", state.parked.len()) }, if state.parked.len() == 1 { "it" } else { "them" })) }
     out

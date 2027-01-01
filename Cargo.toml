@@ -1,9 +1,9 @@
 [package]
 name = "live-editor"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 license = "MIT"
-description = "Live video editor for coding agents, on HyperFrames"
+description = "Live video editor for coding agents, built in Rust on HyperFrames and Bloodshot MetalRT"
 
 [lib]
 name = "live_editor"

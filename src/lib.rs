@@ -1,6 +1,7 @@
 //! Live video editor for coding agents. Agents send edits, the log is the truth,
 //! and every edit becomes part of a real HyperFrames project.
 pub mod agents;
+pub mod bloodshot;
 pub mod captions;
 pub mod check;
 pub mod client;

@@ -1,7 +1,7 @@
 //! What the person can do from the browser alone: choose agents, sign in, ask for a reel, bring in files, save a recording.
 use crate::{
     agents::{self, Settings, Step, Task},
-    cutout, hold, media,
+    bloodshot as bshot, cutout, hold, media,
     model::*,
     plan::{self, Job},
     server::{token, App, Run},
@@ -490,4 +490,52 @@ pub async fn recording(Ctx(app): Ctx<Arc<App>>, Query(q): Query<Named>, body: Bo
     if !name.ends_with(".webm") && !name.ends_with(".mp4") { return Err(bad("a recording is a .webm or .mp4 file")); }
     store(body, &app.dir.join("renders").join(&name)).await.map_err(bad)?;
     Ok(reply(json!({"ok": true, "file": format!("renders/{name}")})))
+}
+
+#[derive(Deserialize)]
+pub struct BloodshotAsk {
+    film: String,
+    #[serde(default)]
+    name: String,
+    #[serde(default)]
+    dur: Option<f64>,
+    #[serde(default = "default_true")]
+    transparent: bool,
+    #[serde(default)]
+    sets: Vec<String>,
+}
+
+fn default_true() -> bool {
+    true
+}
+
+/// Render a 3D MetalRT plate with Bloodshot while the project is open and bring it into `media/`.
+pub async fn bloodshot(Ctx(app): Ctx<Arc<App>>, body: String) -> Reply {
+    let _busy = Busy::new(&app);
+    let req: BloodshotAsk = serde_json::from_str(&body).map_err(bad)?;
+    let (taken, _) = app.contents();
+    let id = if req.name.is_empty() { source_id(&req.film, &taken) } else { req.name };
+    let (size, fps) = {
+        let p = app.project_spec();
+        ((p.width, p.height), p.fps)
+    };
+    app.tell(json!({"type": "job", "state": "running", "text": format!("Rendering Bloodshot 3D plate {id}")}));
+    let (dir, film, source, dur, transparent, sets) = (app.dir.clone(), req.film, id.clone(), req.dur, req.transparent, req.sets);
+    let rendered = tokio::task::spawn_blocking(move || {
+        bshot::render_and_import(&dir, &bshot::Shot { film: &film, name: &source, size, fps, dur, transparent, sets: &sets })
+    }).await.map_err(bad)?;
+    match rendered.and_then(|m| {
+        let summary = format!("{}: {:.2}s, {}x{} ({})", m.name, m.dur, m.width, m.height, m.file);
+        let v = json!({"name": m.name, "file": m.file, "dur": m.dur, "width": m.width, "height": m.height, "summary": summary});
+        app.add_media(m).map(|_| v)
+    }) {
+        Ok(v) => {
+            app.tell(json!({"type": "job", "state": "done", "text": format!("{id} 3D plate is ready")}));
+            Ok(reply(v))
+        }
+        Err(e) => {
+            app.tell(json!({"type": "job", "state": "failed", "text": e}));
+            Err(bad(e))
+        }
+    }
 }

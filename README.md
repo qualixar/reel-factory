@@ -2,12 +2,13 @@
   <img src="docs/images/banner.webp" width="100%" alt="Qualixar Reel Factory. One message. Your AI agents edit the reel, live, while you watch.">
 </p>
 
-<p align="center"><b>The live video editor your AI agents drive.</b><br>Drop in a clip of yourself talking. Write one message. Claude Code, Codex and Antigravity cut it, caption it, build 3D scenes from your own face and add sound, on one timeline, while you watch.</p>
+<p align="center"><b>The live video editor your AI agents drive — built natively in Rust, with 3D MetalRT cinema powered by Blood &amp; Bloodshot.</b><br>Drop in a clip of yourself talking. Write one message. Claude Code, Codex and Antigravity cut it, caption it, build 3D scenes from your own face, layer ray-traced 3D plates and add sound, on one timeline, while you watch.</p>
 
 <p align="center">
   <a href="https://github.com/qualixar/reel-factory/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/qualixar/reel-factory?style=for-the-badge&label=%E2%98%85%20Star%20us&color=ffc21a&labelColor=0b0c12"></a>
   <a href="LICENSE"><img alt="Free, MIT licence" src="https://img.shields.io/badge/free-MIT%20licence-2148ff?style=for-the-badge&labelColor=0b0c12"></a>
-  <a href="https://github.com/qualixar/reel-factory/releases"><img alt="Latest release" src="https://img.shields.io/badge/release-v0.1.0-ff2f18?style=for-the-badge&labelColor=0b0c12"></a>
+  <a href="https://github.com/qualixar/reel-factory/releases"><img alt="Latest release" src="https://img.shields.io/badge/release-v0.2.0-ff2f18?style=for-the-badge&labelColor=0b0c12"></a>
+  <img alt="Built in Rust + Blood" src="https://img.shields.io/badge/stack-Rust%20%2B%20Blood%20MetalRT-ffc21a?style=for-the-badge&labelColor=0b0c12">
   <img alt="For Macs with Apple silicon" src="https://img.shields.io/badge/mac-Apple%20silicon-f1eadb?style=for-the-badge&labelColor=0b0c12">
 </p>
 
@@ -45,6 +46,7 @@ Pick the model for each one, from Claude Opus to GPT-6.3 Astra to Gemini Neon, h
 ## What is inside
 
 - **Worlds.** Your face as a wall of bricks, cut into panels, printed on posters, drawn in light, written in the words of your prompt. Built in 3D from your own clip.
+- **Built-in Bloodshot 3D MetalRT.** The installer brings [Bloodshot](https://github.com/anomalyco/bloodshot) (written in [Blood](https://github.com/anomalyco/blood)) right beside `reel`, plus our own Blood stage package in [`world/bloodshot/`](world/bloodshot/). Agents render ray-traced 3D plates (`reel bloodshot`), preserve straight-alpha transparent `VP9 WebM` and `ProRes 4444` layers (`"fx": "plate"`), and run millisecond CPU pre-render and flash/loudness QA (`reel qa`).
 - **Two film sets.** A night city where you are on every screen, and a robot factory that builds your video on a laptop.
 - **Captions on the word.** They follow every cut, by themselves.
 - **Hundreds of HyperFrames blocks,** found by searching, plus scenes an agent draws for you.
@@ -61,7 +63,7 @@ Pick the model for each one, from Claude Opus to GPT-6.3 Astra to Gemini Neon, h
 
 - A Mac with Apple silicon (M1 or newer) and 4 GB of free space. The installer asks for macOS 13 or newer; we have tested on macOS 26 only. Windows and Linux are not ready.
 - One of Claude Code, Codex or Antigravity, signed in. Reel Factory is free. Your agent's own plan or limits still apply.
-- The full setup took 86 seconds on our connection. It downloads about 1 GB: FFmpeg, Node.js, HyperFrames and a speech model, and only what you do not have.
+- The full setup took 90 seconds on our connection. It downloads about 1 GB: FFmpeg, Node.js, HyperFrames, Bloodshot (9 MB, signed for Apple silicon) and a speech model, and only what you do not have.
 
 Everything goes in `~/.reel`, plus the `reel` command, Reel Factory in your Applications folder, and the plugin in each agent. To remove it, run `reel teach off` and `reel quit`, then delete the first three. Your reels stay.
 
@@ -122,7 +124,7 @@ To build it yourself, install Rust and run `cargo build --release`.
 
 ## Built on open source
 
-[HyperFrames](https://github.com/heygen-com/hyperframes) renders the film. [three.js](https://github.com/mrdoob/three.js) draws the worlds. [FFmpeg](https://github.com/FFmpeg/FFmpeg) handles video and sound. [whisper.cpp](https://github.com/ggml-org/whisper.cpp) hears your words. [Axum](https://github.com/tokio-rs/axum) and [Tokio](https://github.com/tokio-rs/tokio) run the app, which is written in [Rust](https://github.com/rust-lang/rust). Licences and thanks are in [CREDITS.md](CREDITS.md).
+[HyperFrames](https://github.com/heygen-com/hyperframes) renders the film. [Bloodshot](https://github.com/anomalyco/bloodshot) and [Blood](https://github.com/anomalyco/blood) render deterministic Apple silicon MetalRT 3D plates and run picture and audio QA, with our Blood stage package in [`world/bloodshot/`](world/bloodshot/). [three.js](https://github.com/mrdoob/three.js) draws the live 3D worlds. [FFmpeg](https://github.com/FFmpeg/FFmpeg) handles video and sound. [whisper.cpp](https://github.com/ggml-org/whisper.cpp) hears your words. [Axum](https://github.com/tokio-rs/axum) and [Tokio](https://github.com/tokio-rs/tokio) run the live server and timeline core, which is built natively in [Rust](https://github.com/rust-lang/rust). Licences and thanks are in [CREDITS.md](CREDITS.md).
 
 The rest is ours: the timeline that several agents can share, the plan that gives each job one owner, and the worlds.
 

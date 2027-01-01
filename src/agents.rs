@@ -32,8 +32,9 @@ pub fn kind(id: &str) -> Option<&'static Kind> {
     KINDS.iter().find(|k| k.id == id)
 }
 
-/// Craft skills an agent can lean on when it draws its own scenes.
+/// Craft skills and render engines an agent can lean on when it draws its own scenes.
 pub const POWERS: &[(&str, &str, &str)] = &[
+    ("bloodshot", "3D MetalRT cinema in Blood, with 24 ms QA", "https://github.com/anomalyco/bloodshot"),
     ("brief2mp4", "Motion graphics in many art styles", "https://github.com/qualixar/brief2mp4"),
     ("brief2motion", "Web-grade motion, shaders and type", "https://github.com/qualixar/brief2motion"),
     ("zoomin", "3D dives inside how things work", "https://github.com/qualixar/zoomin"),
@@ -159,12 +160,17 @@ fn home() -> PathBuf {
 /// The program, looked for on PATH and in the places these installers use.
 pub fn find(bin: &str) -> Option<PathBuf> {
     let on_path = std::env::var_os("PATH").map(|p| std::env::split_paths(&p).collect::<Vec<_>>()).unwrap_or_default();
-    let usual = [home().join(".local/bin"), home().join(".claude/local"), PathBuf::from("/opt/homebrew/bin"), PathBuf::from("/usr/local/bin")];
+    let usual = [home().join(".reel/tools/bin"), home().join(".local/bin"), home().join(".blood/bin"), home().join(".claude/local"), PathBuf::from("/opt/homebrew/bin"), PathBuf::from("/usr/local/bin")];
     on_path.into_iter().chain(usual).map(|d| d.join(bin)).find(|p| p.is_file())
 }
 
 pub fn power(name: &str) -> Option<PathBuf> {
-    [".claude/skills", ".agents/skills", ".codex/skills", ".gemini/antigravity-cli/skills"].iter().map(|d| home().join(d).join(name).join("SKILL.md")).find(|p| p.is_file())
+    if name == "bloodshot" {
+        if let Some(bin) = crate::bloodshot::find_bin() {
+            return Some(bin);
+        }
+    }
+    [".claude/skills", ".agents/skills", ".codex/skills", ".gemini/config/skills", ".gemini/antigravity-cli/skills"].iter().map(|d| home().join(d).join(name).join("SKILL.md")).find(|p| p.is_file())
 }
 
 async fn output(bin: &Path, args: &[&str]) -> Option<(bool, String)> {

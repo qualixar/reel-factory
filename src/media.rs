@@ -16,14 +16,32 @@ pub(crate) fn run(cmd: &mut Command) -> Result<Vec<u8>, String> {
     Ok(out.stdout)
 }
 
-fn probe(path: &Path) -> Result<(f64, Option<(u32, u32)>, bool), String> {
+struct Probed {
+    dur: f64,
+    size: Option<(u32, u32)>,
+    has_audio: bool,
+    has_alpha: bool,
+    is_vp9_webm: bool,
+}
+
+fn has_alpha_stream(s: &Value) -> bool {
+    let pix = s["pix_fmt"].as_str().unwrap_or("");
+    let tag_alpha = s["tags"]["alpha_mode"].as_str().or_else(|| s["tags"]["ALPHA_MODE"].as_str()) == Some("1");
+    tag_alpha || ["yuva", "rgba", "bgra", "argb", "abgr", "gbrap"].iter().any(|p| pix.starts_with(p))
+}
+
+fn probe(path: &Path) -> Result<Probed, String> {
     let out = run(Command::new("ffprobe").args(["-v", "error", "-show_streams", "-show_format", "-of", "json"]).arg(path))?;
     let v: Value = serde_json::from_slice(&out).map_err(|e| e.to_string())?;
     let dur = v["format"]["duration"].as_str().and_then(|s| s.parse().ok()).ok_or("cannot read the length of this file")?;
     let streams = v["streams"].as_array().cloned().unwrap_or_default();
     let of = |kind: &str| streams.iter().find(|s| s["codec_type"] == kind);
-    let size = of("video").map(|s| (s["width"].as_u64().unwrap_or(0) as u32, s["height"].as_u64().unwrap_or(0) as u32));
-    Ok((dur, size, of("audio").is_some()))
+    let vid = of("video");
+    let size = vid.map(|s| (s["width"].as_u64().unwrap_or(0) as u32, s["height"].as_u64().unwrap_or(0) as u32));
+    let has_alpha = vid.is_some_and(has_alpha_stream);
+    let is_vp9_webm = vid.is_some_and(|s| s["codec_name"].as_str() == Some("vp9"))
+        && path.extension().is_some_and(|e| e.eq_ignore_ascii_case("webm"));
+    Ok(Probed { dur, size, has_audio: of("audio").is_some(), has_alpha, is_vp9_webm })
 }
 
 /// Loudness per 1/25 second, scaled so the loudest moment is 1.
@@ -125,11 +143,32 @@ fn transcribe(wav: &Path, peaks: &[f32]) -> Result<Vec<Word>, String> {
     Ok(place(&parse_whisper(&text)?, peaks))
 }
 
-/// Make the working copy: H.264 with a key frame every half second, at most 2160 tall.
-fn convert(from: &Path, to: &Path, video: bool) -> Result<(), String> {
+/// Make the working copy: H.264 `.mp4` for opaque clips, or straight-alpha VP9 `.webm` for transparent 3D plates.
+fn convert(from: &Path, to: &Path, p: &Probed) -> Result<(), String> {
+    if p.size.is_some() && p.has_alpha {
+        if let Some(parent) = to.parent() {
+            std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+        }
+        if p.is_vp9_webm {
+            // FFmpeg's default native vp9 decoder drops WebM BlockAdditional alpha unless copied directly.
+            std::fs::copy(from, to).map_err(|e| format!("cannot copy {}: {e}", from.display()))?;
+            return Ok(());
+        }
+        let mut c = Command::new("ffmpeg");
+        c.args(["-v", "error", "-y", "-i"]).arg(from).args([
+            "-vf", "scale=-2:'min(2160,ih)',format=yuva420p",
+            "-c:v", "libvpx-vp9", "-pix_fmt", "yuva420p", "-b:v", "0", "-crf", "24", "-g", "15", "-auto-alt-ref", "0",
+        ]);
+        if p.has_audio {
+            c.args(["-c:a", "libopus", "-b:a", "160k"]);
+        } else {
+            c.arg("-an");
+        }
+        return run(c.arg(to)).map(|_| ());
+    }
     let mut c = Command::new("ffmpeg");
     c.args(["-v", "error", "-y", "-i"]).arg(from);
-    if video {
+    if p.size.is_some() {
         c.args(["-vf", "scale=-2:'min(2160,ih)',format=yuv420p", "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-g", "15", "-movflags", "+faststart"]);
     } else {
         c.arg("-vn");
@@ -150,11 +189,18 @@ pub fn import(dir: &Path, file: &Path, name: &str) -> Result<Media, String> {
     if !valid_id(name) {
         return Err(format!("bad source name {name:?}: use a-z, 0-9 and -"));
     }
-    let (_, size, has_audio) = probe(file)?;
+    let src_probe = probe(file)?;
     let folder = dir.join("media");
-    let target = format!("{name}.{}", if size.is_some() { "mp4" } else { "m4a" });
-    convert(file, &folder.join(&target), size.is_some())?;
-    let (dur, size, _) = probe(&folder.join(&target))?;
+    std::fs::create_dir_all(&folder).map_err(|e| format!("cannot make media folder: {e}"))?;
+    let ext = match (src_probe.size.is_some(), src_probe.has_alpha) {
+        (true, true) => "webm",
+        (true, false) => "mp4",
+        (false, _) => "m4a",
+    };
+    let target = format!("{name}.{ext}");
+    convert(file, &folder.join(&target), &src_probe)?;
+    let out_probe = probe(&folder.join(&target))?;
+    let (dur, size, has_audio) = (out_probe.dur, out_probe.size, src_probe.has_audio);
     let (strip, strip_step) = match size {
         Some(_) => filmstrip(&folder.join(&target), &folder.join(format!("{name}-strip.jpg")), dur)?,
         None => (0, 0.0),

@@ -1,0 +1,37 @@
+namespace reel_bloodshot
+
+test "vertical_60_converts_milliseconds_to_exact_frames" {
+    let c = Canvas.vertical_60()
+    assert c.ms_to_frame(0) == 0
+    assert c.ms_to_frame(500) == 30
+    assert c.ms_to_frame(2500) == 150
+}
+
+test "plan_beat_never_produces_empty_half_open_range" {
+    let c = Canvas.vertical_30()
+    let tiny = plan_beat(c, 100, 1, 140)
+    assert tiny.start_frame == 3
+    assert tiny.end_frame == 4
+    assert tiny.glaze_pct == 80
+    assert tiny.key_lux == 2000
+}
+
+test "palette_guard_blocks_teal_and_mint_but_allows_reel_factory_palette" {
+    assert is_teal_or_mint_hex("#14B8A6")
+    assert is_teal_or_mint_hex("#2DD4BF")
+    assert is_teal_or_mint_hex("#6EE7B7")
+    assert !is_teal_or_mint_hex("#0B0C12")
+    assert !is_teal_or_mint_hex("#FFC21A")
+    assert !is_teal_or_mint_hex("#2148FF")
+    assert !is_teal_or_mint_hex("#FF2F18")
+}
+
+test "emit_celadon_params_falls_back_to_molten_gold_on_banned_teal" {
+    let c = Canvas.vertical_60()
+    let b = plan_beat(c, 1000, 1500, 50)
+    let json = emit_celadon_params(c, b, "#2DD4BF")
+    assert json.contains("\"from_frame\":60")
+    assert json.contains("\"to_frame\":150")
+    assert json.contains("\"accent\":\"#FFC21A\"")
+    assert json.contains("\"transparent\":true")
+}

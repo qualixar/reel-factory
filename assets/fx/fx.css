@@ -62,3 +62,5 @@
 .caption-clean .t{top:var(--y,1330px);text-align:center;font-size:var(--size,86px);font-weight:760;letter-spacing:-.035em;line-height:1.1;text-shadow:0 3px 26px rgba(10,4,2,.9),0 1px 5px rgba(10,4,2,.8)}
 .picture .t{left:0;right:0;top:var(--y,230px);perspective:1400px;display:grid;justify-items:center}
 .picture img{width:var(--size,720px);max-height:820px;object-fit:cover;border-radius:34px;box-shadow:0 40px 90px rgba(10,4,2,.55);rotate:var(--rotate,0deg);translate:calc(var(--x,540px) - 540px) 0}
+.plate .t{left:0;right:0;top:var(--y,0px);display:grid;justify-items:center;pointer-events:none}
+.plate video{width:var(--size,1080px);height:auto;max-height:1920px;object-fit:contain;rotate:var(--rotate,0deg);translate:calc(var(--x,540px) - 540px) 0}

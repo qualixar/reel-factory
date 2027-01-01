@@ -379,3 +379,20 @@ fn silent_footage_gets_no_captions() {
     go(&mut e, "reel", "{\"do\":\"add\",\"id\":\"v1\",\"track\":\"video\",\"start\":0,\"dur\":1,\"in\":1,\"src\":\"take1\"}\n{\"do\":\"add\",\"id\":\"v2\",\"track\":\"video\",\"start\":1,\"dur\":1,\"in\":1,\"src\":\"take1\",\"params\":{\"mute\":true}}\n{\"do\":\"captions\",\"src\":\"take1\"}").unwrap();
     assert_eq!(e.state.clips.values().filter(|c| c.track == Track::Captions).count(), 1);
 }
+
+#[test]
+fn transparent_3d_plate_layers_on_graphics_and_checks_its_source() {
+    let d = tempfile::tempdir().unwrap();
+    let mut e = project(d.path());
+    e.media.push(Media {
+        name: "cup3d".into(), file: "cup3d.webm".into(), dur: 3.0, width: 1080, height: 1920,
+        has_audio: false, strip: 6, strip_step: 0.5, peaks: vec![], words: vec![], cutout: None,
+    });
+    e.save_media().unwrap();
+    assert!(go(&mut e, "claude", r#"{"do":"add","id":"p0","track":"graphics","start":0,"dur":2,"fx":"plate","text":"missing"}"#).unwrap_err().contains("plate text"));
+    go(&mut e, "reel", r#"{"do":"add","id":"v1","track":"video","start":0,"dur":4,"in":0,"src":"take1"}"#).unwrap();
+    go(&mut e, "claude", r#"{"do":"add","id":"p1","track":"graphics","start":0.5,"dur":2.0,"fx":"plate","text":"cup3d","params":{"y":220,"size":800,"in":0.2}}"#).unwrap();
+    let html = compile::index_html(&e.state, &e.media);
+    assert!(html.contains("id=\"p1-plate\"") && html.contains("src=\"media/cup3d.webm\"") && html.contains("data-media-start=\"0.2\""), "{html}");
+    assert!(live_editor::check::problems(&e.state, &e.media).is_empty());
+}

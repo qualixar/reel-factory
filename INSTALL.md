@@ -22,7 +22,7 @@ The person you are helping may never have used a terminal. Do the work yourself.
 curl -fsSL https://raw.githubusercontent.com/qualixar/reel-factory/main/install.sh -o /tmp/install-reel.sh
 sh /tmp/install-reel.sh
 ```
-It uses what is already on the Mac and brings the rest: FFmpeg, Node.js, HyperFrames, whisper.cpp and a speech model. It can take several minutes, so allow a long timeout. If it stops, it says why. Fix that one thing and run it again; finished downloads are kept. Never use `sudo`.
+It uses what is already on the Mac and brings the rest: FFmpeg, Node.js, HyperFrames, Bloodshot (the 9 MB Apple silicon MetalRT 3D engine), whisper.cpp and a speech model. It can take several minutes, so allow a long timeout. If it stops, it says why. Fix that one thing and run it again; finished downloads are kept. Never use `sudo`.
 
 **4. Set their folder**, with the path they chose:
 ```sh

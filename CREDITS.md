@@ -3,6 +3,7 @@
 | Project | What it does here | Licence | How it is used |
 |---|---|---|---|
 | [heygen-com/hyperframes](https://github.com/heygen-com/hyperframes) | Turns the timeline into frames and video, transcribes the clip | Apache 2.0 | Installed beside the app |
+| [anomalyco/bloodshot](https://github.com/anomalyco/bloodshot) and [anomalyco/blood](https://github.com/anomalyco/blood) | Deterministic Apple silicon MetalRT 3D plates, transparent VP9 WebM overlays, and millisecond picture/audio QA (`world/bloodshot/`) | MIT | Installed beside the app |
 | [mrdoob/three.js](https://github.com/mrdoob/three.js) | The 3D worlds | MIT | Bundled, licence in `assets/world/` |
 | [FFmpeg/FFmpeg](https://github.com/FFmpeg/FFmpeg) | Reads and writes video and sound | LGPL 2.1 or later; some builds are GPL | Installed beside the app |
 | [ggml-org/whisper.cpp](https://github.com/ggml-org/whisper.cpp) | Hears the words in your clip | MIT, and so is OpenAI's Whisper model | Installed beside the app |

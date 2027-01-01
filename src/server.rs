@@ -164,6 +164,9 @@ impl App {
         let e = self.engine();
         (e.media.clone(), e.state.clips.len())
     }
+    pub fn project_spec(&self) -> Project {
+        self.engine().state.project.clone()
+    }
     /// Add a source or replace the one of the same name, then refresh the page.
     pub fn add_media(&self, m: Media) -> Result<(), String> {
         let mut e = self.engine();
@@ -433,6 +436,7 @@ pub fn screen(app: Arc<App>) -> Router {
         .route("/api/stop", post(studio::stop))
         .route("/api/upload", post(studio::upload).layer(DefaultBodyLimit::disable()))
         .route("/api/import", post(studio::import))
+        .route("/api/bloodshot", post(studio::bloodshot))
         .route("/api/cutout", post(studio::cut_out))
         .route("/api/recording", post(studio::recording).layer(DefaultBodyLimit::disable()))
         .route("/api/live", get(live))

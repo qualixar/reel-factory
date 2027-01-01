@@ -47,6 +47,7 @@ pub const ALL: &[Fx] = &[
     g("rec-frame", "Camera viewfinder corners and a red REC dot", "", false, OUT),
     g("filmstrip", "Row of real frames from a source slides past; text is the source name", "y", true, INOUT),
     g("picture", "A picture from the images folder, on a card that swings in; text is the file name", "x (its middle), y, size (width), rotate", true, OUT),
+    g("plate", "3D transparent plate or B-roll video layer (Bloodshot MetalRT WebM/MP4); text is the source name", "x (its middle), y, size (width), in (source second), scale, rotate", true, OUT),
     g("counter", "Number counts up; text is the label", "from, to, y, prefix, suffix", true, OUT),
     g("checklist", "Lines tick off one by one; split lines with |", "y", true, BACK),
     g("arrow", "Hand-drawn arrow with a label", "x (its middle), y, rotate, color", true, INOUT),
@@ -144,6 +145,9 @@ pub fn check(clip: &Clip, media: &[Media]) -> Result<(), String> {
     };
     if f.name == "picture" && !is_picture(&clip.text) {
         return Err(format!("picture text must be a file name in the images folder ({}), got {:?}", PICTURES.join(", "), clip.text));
+    }
+    if f.name == "plate" && !media.iter().any(|m| m.name == clip.text && m.width > 0) {
+        return Err(format!("plate text must be the name of an imported video or Bloodshot 3D source, got {:?}", clip.text));
     }
     if f.needs_text && clip.text.trim().is_empty() {
         return Err(format!("{} needs text", f.name));

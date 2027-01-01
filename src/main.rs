@@ -1,4 +1,4 @@
-use live_editor::{client, compile, cutout, engine::{lock, Engine}, fx, hub, mcp, media, model::Project, server, teach};
+use live_editor::{bloodshot, client, compile, cutout, engine::{lock, Engine}, fx, hub, mcp, media, model::Project, server, teach};
 use std::{
     io::Read,
     path::{Path, PathBuf},
@@ -18,6 +18,8 @@ const HELP: &str = "reel: a live video editor for coding agents, on HyperFrames
   reel new <folder> [--title T] [--size 1080x1920] [--fps 30]
                                                      start a project
   reel import <file> [--name N]                      add a video or sound, and hear its words
+  reel bloodshot <film> [--name N] [--dur S] [--transparent yes|no] [--set K=V]
+                                                     render a 3D MetalRT plate in Bloodshot and import it
   reel cutout <source>                               cut the speaker out, so graphics can go behind them
   reel do                                            send edits, one JSON object per line on stdin
   reel say <text>                                    tell the person what you are doing
@@ -32,6 +34,7 @@ const HELP: &str = "reel: a live video editor for coding agents, on HyperFrames
   reel teach [off]                                   tell the agents on this Mac that Reel Factory exists
   reel mcp                                           serve these as MCP tools on stdin and stdout
   reel render [--quality draft|standard|high]        make the MP4
+  reel qa [file]                                     run Bloodshot flash, picture and audio QA on a video
 
   reel app [--port 4600]                             run it in this terminal, without a browser
 
@@ -58,6 +61,9 @@ impl Args {
     }
     fn flag(&self, name: &str) -> Option<&str> {
         self.flags.iter().rev().find(|(n, _)| n == name).map(|(_, v)| v.as_str())
+    }
+    fn flags_of(&self, name: &str) -> Vec<String> {
+        self.flags.iter().filter(|(n, _)| n == name).map(|(_, v)| v.clone()).collect()
     }
     fn rest(&self) -> String {
         self.words[1..].join(" ")
@@ -176,6 +182,79 @@ fn import(a: &Args) -> Result<String, String> {
     e.media.push(m);
     e.save_media()?;
     Ok(line)
+}
+
+fn bloodshot_shot(a: &Args) -> Result<String, String> {
+    let dir = a.project()?;
+    let film = a.words.get(1).ok_or("give a Bloodshot film (`celadon`, `copper_relay`, a `.json` project, or a compiled `.blood` scene)")?;
+    let dur = a.flag("dur").map(|d| d.parse::<f64>().map_err(|_| "bad --dur")).transpose()?;
+    let transparent = match a.flag("transparent").unwrap_or("yes") {
+        "yes" | "true" | "1" => true,
+        "no" | "false" | "0" => false,
+        other => return Err(format!("--transparent {other:?}: use yes or no")),
+    };
+    let sets = a.flags_of("set");
+    if closed(&dir).is_err() {
+        let body = serde_json::json!({
+            "film": film,
+            "name": a.flag("name").unwrap_or(""),
+            "dur": dur,
+            "transparent": transparent,
+            "sets": sets,
+        }).to_string();
+        let reply = call(a, "POST", "/api/bloodshot", &body, 1800)?;
+        if let Ok(v) = serde_json::from_str::<serde_json::Value>(&reply) {
+            if let Some(s) = v["summary"].as_str() {
+                return Ok(s.to_string());
+            }
+        }
+        return Ok(reply);
+    }
+    let _mine = lock(&dir)?;
+    let mut e = Engine::open(&dir)?;
+    let default_name = studio_source_name(film, &e.media);
+    let name = a.flag("name").unwrap_or(&default_name);
+    let p = &e.state.project;
+    let m = bloodshot::render_and_import(&dir, &bloodshot::Shot {
+        film,
+        name,
+        size: (p.width, p.height),
+        fps: p.fps,
+        dur,
+        transparent,
+        sets: &sets,
+    })?;
+    let line = format!("{}: {:.2}s, {}x{} ({})", m.name, m.dur, m.width, m.height, m.file);
+    e.media.retain(|x| x.name != m.name);
+    e.media.push(m);
+    e.save_media()?;
+    compile::write(&dir, &e.state, &e.media)?;
+    Ok(line)
+}
+
+fn studio_source_name(film: &str, taken: &[live_editor::model::Media]) -> String {
+    let base = Path::new(film).file_name().and_then(|s| s.to_str()).unwrap_or(film);
+    live_editor::studio::source_id(base, taken)
+}
+
+fn qa_video(a: &Args) -> Result<String, String> {
+    let video = match a.words.get(1) {
+        Some(f) => PathBuf::from(f),
+        None => {
+            let dir = a.project()?;
+            let mut renders: Vec<PathBuf> = std::fs::read_dir(dir.join("renders"))
+                .ok()
+                .into_iter()
+                .flatten()
+                .flatten()
+                .map(|f| f.path())
+                .filter(|p| p.extension().is_some_and(|e| e == "mp4" || e == "webm" || e == "mov"))
+                .collect();
+            renders.sort();
+            renders.pop().ok_or("no rendered video yet; run `reel render` or pass a file path")?
+        }
+    };
+    serde_json::to_string_pretty(&bloodshot::qa(&video)?).map_err(|e| e.to_string())
 }
 
 /// An error while the project is open in the app, which then has to do the work.
@@ -365,6 +444,7 @@ fn run() -> Result<String, String> {
         "list" => list(),
         "new" => new(&a),
         "import" => import(&a),
+        "bloodshot" => bloodshot_shot(&a),
         "cutout" => cut_out(&a),
         "words" => words(&a),
         "fx" => effects(&a),
@@ -386,6 +466,7 @@ fn run() -> Result<String, String> {
             call(&a, "GET", &format!("/api/wait?after={}&secs={secs}{track}", a.flag("after").unwrap_or("0")), "", secs + 10)
         }
         "render" => call(&a, "POST", &format!("/api/render?quality={}", a.flag("quality").unwrap_or("draft")), "", 1800),
+        "qa" => qa_video(&a),
         "helper-name" => Ok(cutout::helper_name()),
         "help" => Ok(HELP.trim_end().into()),
         other => Err(format!("unknown command {other:?}\n\n{HELP}")),
@@ -396,7 +477,7 @@ fn run() -> Result<String, String> {
 fn find_tools() {
     let Some(home) = std::env::var_os("HOME").map(PathBuf::from) else { return };
     let mut all: Vec<PathBuf> = std::env::var_os("PATH").map(|p| std::env::split_paths(&p).collect()).unwrap_or_default();
-    for d in [".local/bin", ".reel/tools/bin", ".reel/tools/node/bin"].map(|d| home.join(d)).into_iter().chain(["/opt/homebrew/bin", "/usr/local/bin"].map(PathBuf::from)) {
+    for d in [".local/bin", ".reel/tools/bin", ".reel/tools/node/bin", ".blood/bin"].map(|d| home.join(d)).into_iter().chain(["/opt/homebrew/bin", "/usr/local/bin"].map(PathBuf::from)) {
         if !all.contains(&d) { all.push(d) }
     }
     // Nothing else runs yet, so changing the environment is safe.
