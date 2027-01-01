@@ -2,15 +2,19 @@
   <img src="docs/images/banner.webp" width="100%" alt="Qualixar Reel Factory. One message. Your AI agents edit the reel, live, while you watch.">
 </p>
 
-<p align="center"><b>The live video editor your AI agents drive.</b><br>Drop in a clip of yourself talking. Write one message. Claude Code, Codex and Antigravity cut it, caption it, build 3D scenes from your own face and add sound, on one timeline, while you watch. The editor is written in Rust. Its ray-traced 3D shots are written in Blood.</p>
+<h1 align="center">Reel Factory: the AI video editor your agents drive, live</h1>
+
+<p align="center"><b>A free, open source video editor for Mac, for Claude Code, Codex and Antigravity.</b><br>Drop in a clip of yourself talking. Write one message. Claude Code, Codex and Antigravity cut it, caption it, build 3D scenes from your own face and add sound, on one timeline, while you watch. The editor is written in Rust. Its ray-traced 3D shots are written in Blood.</p>
 
 <p align="center">
-  <a href="https://github.com/qualixar/reel-factory/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/qualixar/reel-factory?style=for-the-badge&label=%E2%98%85%20Star%20us&color=ffc21a&labelColor=0b0c12"></a>
+  <a href="https://github.com/qualixar/reel-factory"><img alt="GitHub stars" src="https://img.shields.io/github/stars/qualixar/reel-factory?style=for-the-badge&label=%E2%98%85%20Star%20us&color=ffc21a&labelColor=0b0c12"></a>
   <a href="LICENSE"><img alt="Free, MIT licence" src="https://img.shields.io/badge/free-MIT%20licence-2148ff?style=for-the-badge&labelColor=0b0c12"></a>
   <a href="https://github.com/qualixar/reel-factory/releases"><img alt="Latest release" src="https://img.shields.io/badge/release-v0.1.0-ff2f18?style=for-the-badge&labelColor=0b0c12"></a>
   <img alt="Written in Rust and Blood" src="https://img.shields.io/badge/written%20in-Rust%20%2B%20Blood-ffc21a?style=for-the-badge&labelColor=0b0c12">
   <img alt="For Macs with Apple silicon" src="https://img.shields.io/badge/mac-Apple%20silicon-f1eadb?style=for-the-badge&labelColor=0b0c12">
 </p>
+
+<p align="center"><b><a href="#copy-this-prompt">Install</a> · <a href="#how-it-goes">How it goes</a> · <a href="#what-is-inside">What is inside</a> · <a href="#use-it-in-comfyui">ComfyUI nodes</a> · <a href="#questions">Questions</a> · <a href="docs/HOW-IT-WORKS.md">How it works</a></b></p>
 
 ## Copy this prompt
 
@@ -59,6 +63,31 @@ Pick the model for each one, from Claude Opus to GPT-6.3 Astra to Gemini Neon, h
 - **A plugin for your agents.** After setup, say "make a reel from this clip" in any new Claude Code, Codex or Antigravity chat. The plugin has one short skill and nine MCP tools, and it costs about 80 tokens in the skill list. Hermes gets the skill. `reel teach` adds an agent you install later.
 - **Your own rules.** Write how you like your reels in `~/.reel/rules.md`, in plain words. Every agent reads it before it edits, and your rules win.
 - **Your folder.** Choose where your reels live. Each one is a normal folder you can move, copy or back up.
+
+## Use it in ComfyUI
+
+Already making video in ComfyUI? [**Reel Factory for ComfyUI**](https://github.com/qualixar/comfyui-reel-factory) adds four nodes to your workflows.
+
+<p align="center"><a href="https://github.com/qualixar/comfyui-reel-factory"><img src="docs/images/comfyui-word-in-3d.webp" width="100%" alt="A ComfyUI workflow running. A clip of a man talking goes into the node Word Lands in 3D, and comes out with REAL in gold letters behind his head."></a></p>
+<p align="center"><sub>A real run in ComfyUI 0.50 on an M5 Pro. The wait is sped up: this draft took 28 seconds the first time and 16 after that.</sub></p>
+
+| Node | What it does |
+|---|---|
+| **Word Lands in 3D** | Puts 3D text behind the person, at the moment they say the word |
+| **Live Captions** | Shows each word on the video as it is said |
+| **Open in Reel Factory** | Sends up to four clips from ComfyUI to the live timeline, for your agents to edit |
+| **Finished Reel** | Brings the edited reel back into ComfyUI |
+
+Install Reel Factory first, then add the nodes and start ComfyUI again:
+
+```sh
+cd ComfyUI/custom_nodes
+git clone https://github.com/qualixar/comfyui-reel-factory
+```
+
+Four ready workflows come with it. [See the nodes and workflows](https://github.com/qualixar/comfyui-reel-factory).
+
+## Setup, privacy and help
 
 <details>
 <summary><b>What it needs, and what it costs</b></summary>
@@ -125,6 +154,26 @@ To build it yourself, install Rust and run `cargo build --release`.
 - **Anything else.** [Open an issue](https://github.com/qualixar/reel-factory/issues) with what you typed and what you saw. `~/.reel/log.txt` often says why.
 
 </details>
+
+## Questions
+
+**Can Claude Code edit a video?**
+Yes, with Reel Factory. It gives Claude Code, Codex and Antigravity a real timeline to work on: cuts, captions, 3D scenes, graphics and sound. You see each edit as it lands, and you can change it by hand.
+
+**Do I need to know video editing or coding?**
+No. You write what you want in plain words. The timeline is there if you want to drag things yourself.
+
+**Is it really free?**
+Yes, under the MIT licence, with no watermark and no account with us. Your AI agent's own plan or limits still apply.
+
+**How do I put text behind a person in a video?**
+Ask for it: "put the word REAL behind me in gold when I say it". Or run `reel bloodshot word --text REAL`, or use the [ComfyUI node](https://github.com/qualixar/comfyui-reel-factory).
+
+**Which shapes can it make?**
+Tall 9:16 for Instagram Reels, YouTube Shorts and TikTok, square, and wide 16:9.
+
+**Does it work on Windows or Linux?**
+Not yet. It needs a Mac with Apple silicon.
 
 ## Built on open source
 
