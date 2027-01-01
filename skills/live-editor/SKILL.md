@@ -110,7 +110,7 @@ reel bloodshot word --text REAL --src take1 --name real --quality draft
 ```
 - It finds the word in the transcript, starts 0.8 s before it and runs 3.8 s (`--dur`). For a word that is not spoken give `--in` and `--at`. One word, up to 10 letters.
 - `--metal gold|chrome|copper|red`, `--wall indigo|crimson|ember|slate`. Choose them for what the word means.
-- A draft takes about 15 seconds. When the person likes it, make it again under the same name without `--quality draft`: about 2 minutes.
+- A draft takes about 15 seconds. When the person likes it, make it again under the same name without `--quality draft`: about 3 minutes.
 - It prints two edits that place the shot, with the speaker's own voice in it, and its sound. Cut the same seconds out of the plain clip. Do not caption the word that lands.
 - Once or twice in a reel, on the word that matters most.
 
