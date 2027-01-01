@@ -77,6 +77,9 @@ EOF
 ```
 - While the person speaks, one world to each phrase, 0.8 to 2.1 s, chosen by what the words mean: `worlds-bricks` first, always; `worlds-razor` (cutting, a desk, work); `worlds-sun` (a word worth a poster, `text`); `worlds-dots` (real, human, looking closely); `worlds-mac` (a computer; `text` is a wide recording); `worlds-prompt` (`text` is the real prompt); `worlds-mistake` (mistakes, trouble); `worlds-tunnel` (many, every, all); `worlds-screen` (the last words before the proof; `text` is a recording). Start each 0.1 to 0.4 s before its key word. No gaps: a world lasts until the next one starts.
 - Then the proof, `worlds-show`, as many as needed, 1.1 to 1.8 s each, one short `label` with one *word* in gold. `x`, `y`, `w` pick the part of the recording to show; `in2` (0.6 to 0.9) is how far it snaps in. Use sped-up recordings where little happens.
+- More worlds: `worlds-feed` (a wall of phones: reels, scrolling, everywhere); `worlds-layers` (one clip pulled apart into every look and shut again; `at` and `shut` are seconds); `worlds-lanes` (edits drop onto a timeline like a road); `worlds-repos` (up to 7 names as owner/name slam in); `worlds-card` (a prompt to copy, held 3 s or more).
+- Plain panels one after another get dull. Give a show a `word` in place of a label: one giant word behind the speaker, who stands behind the recording. Use `stops` to crash into a place and hold it for a second.
+- Before you start, look at the room behind the speaker. If it shows private things, ask whether to keep it. The worlds that cut the speaker out do not show it; bricks, razor, mistake, layers and the end do.
 - Last, `worlds-end`, 1.7 s, `text` is the last line. Under the shows and the end the face still needs footage: put a second, muted clip of the same source on the video track.
 - Claims in labels must be true of the recording.
 
