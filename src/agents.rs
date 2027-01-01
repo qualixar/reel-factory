@@ -262,7 +262,7 @@ fn part(job: plan::Job, build: bool) -> &'static str {
     match (job, build) {
         (plan::Job::Cuts, true) => "CUTS and CAPTIONS. A first cut and captions are on the timeline already, so the others have started. Improve them only where it helps: tighten long pauses, drop mistakes, pick a caption style. If the request asks for the worlds, the billboard city or the factory, keep one uncut take, and under the part after the last word put a second clip of it with params mute true. If the first cut is right, leave it. Be quick.",
         (plan::Job::Graphics, true) => "GRAPHICS: titles, pictures, scenes and the 3D set. Start at once. What you place stays on its word if the cut changes, so do not wait for anyone.",
-        (plan::Job::Sound, true) => "SOUND and MUSIC. Place the music at once. Then `reel wait --track graphics`, read the state once, and put sounds on what you see there.",
+        (plan::Job::Sound, true) => "SOUND and MUSIC. If a source is a song, place it on the music track at once. Then `reel wait --track graphics`, read the state once, and put sounds on what you see there.",
         (plan::Job::Cuts, false) => "cuts and captions",
         (plan::Job::Graphics, false) => "graphics",
         (plan::Job::Sound, false) => "sound and music",
@@ -284,6 +284,8 @@ pub struct Task<'a> {
     pub ticket: &'a str,
     pub settings: &'a Settings,
     pub reel: &'a Path,
+    /// The person's own rules, from `teach::rules`.
+    pub rules: &'a str,
 }
 
 /// Everything the agent needs in one message, so it does not spend turns looking around.
@@ -303,13 +305,14 @@ pub fn prompt(k: &Kind, job: &Task) -> String {
     let parts: Vec<&str> = job.jobs.iter().map(|j| part(*j, job.build)).collect();
     let mine = if job.build { parts.join("\n") } else { format!("a change to a film that exists, about: {}. Change only what was asked.", parts.join(", ")) };
     format!(
-        "You are editing a video in Qualixar Reel Factory while the person watches it change.\n\nThe person asks:\n<request>\n{}\n</request>\n\nYour part: {mine}\n{}\n\n{}\nFinish with one short, plain sentence for the person. If your part needs nothing at all, make no edits and answer exactly: NOTHING NEEDED\n\nThe timeline now:\n{}\n\nSources:\n{sources}\nEffects (fx):\n{effects}Sounds (src): {}\n{}\n{GUIDE}",
+        "You are editing a video in Qualixar Reel Factory while the person watches it change.\n\nThe person asks:\n<request>\n{}\n</request>\n\nYour part: {mine}\n{}\n\n{}\nFinish with one short, plain sentence for the person. If your part needs nothing at all, make no edits and answer exactly: NOTHING NEEDED\n\nThe timeline now:\n{}\n\nSources:\n{sources}\nEffects (fx):\n{effects}Sounds (src): {}\n{}\n{}",
         job.request,
         if job.others.is_empty() { "You work alone.".into() } else { format!("Working beside you: {}. The editor refuses edits outside your own part.", job.others.join("; ")) },
         reach(k, job),
         job.timeline,
         sounds.join(", "),
         if skills.is_empty() { String::new() } else { format!("\nCraft skills for scenes you draw yourself (fx \"custom\"). Read one only if you draw a scene, and take its craft, not its export steps:\n{}\n", skills.join("\n")) },
+        crate::teach::guide(job.rules),
     )
 }
 

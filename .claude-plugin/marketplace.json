@@ -1,0 +1,19 @@
+{
+  "name": "qualixar-reel-factory",
+  "owner": {
+    "name": "Varun Pratap Bhardwaj",
+    "url": "https://qualixar.com"
+  },
+  "metadata": {
+    "description": "Qualixar Reel Factory for Claude Code"
+  },
+  "plugins": [
+    {
+      "name": "reel-factory",
+      "source": "./plugin",
+      "description": "Edit your own clip into a reel, live on a timeline you can watch: cuts, captions, 3D worlds and sound, by the agent you already use.",
+      "version": "0.1.0",
+      "category": "productivity"
+    }
+  ]
+}

@@ -238,7 +238,8 @@ fn start(app: &Arc<App>, id: &str, jobs: &[Job]) -> Result<(), String> {
     let tracks: Vec<Track> = if alone { &may } else { jobs }.iter().flat_map(|j| j.tracks()).copied().collect();
     let since = app.last_seq();
     let timeline = app.view(None);
-    let task = Task { dir: &app.dir, request: &request, jobs, others: &others, media: &app.contents().0, timeline: &timeline, build, ticket: &ticket, settings: &settings, reel: &reel };
+    let rules = crate::teach::rules()?;
+    let task = Task { dir: &app.dir, request: &request, jobs, others: &others, media: &app.contents().0, timeline: &timeline, build, ticket: &ticket, settings: &settings, reel: &reel, rules: &rules };
     let (mut c, stdin) = agents::command(k, &task)?;
     c.stdout(Stdio::piped()).stderr(Stdio::piped()).stdin(if stdin.is_some() { Stdio::piped() } else { Stdio::null() });
     let (stop, stopped) = tokio::sync::mpsc::channel::<()>(1);

@@ -1,4 +1,4 @@
-use live_editor::{agents, client, compile, cutout, engine::{lock, Engine}, fx, hub, mcp, media, model::Project, server};
+use live_editor::{client, compile, cutout, engine::{lock, Engine}, fx, hub, mcp, media, model::Project, server, teach};
 use std::{
     io::Read,
     path::{Path, PathBuf},
@@ -9,11 +9,14 @@ use std::{
 const HELP: &str = "reel: a live video editor for coding agents, on HyperFrames
 
   reel                                               open Reel Factory in the browser
+  reel start <name> [--clip file] [--fps 60]         make a reel from a clip and open it, or open the one of that name
+  reel list                                          every reel
   reel open [folder]                                 open one project in it
   reel folder [path]                                 where new reels are kept; give a path to change it
   reel status                                        what is running, and what it costs
   reel quit                                          stop it, and every agent it started
-  reel new <folder> [--title T] [--size 1080x1920]   start a project
+  reel new <folder> [--title T] [--size 1080x1920] [--fps 30]
+                                                     start a project
   reel import <file> [--name N]                      add a video or sound, and hear its words
   reel cutout <source>                               cut the speaker out, so graphics can go behind them
   reel do                                            send edits, one JSON object per line on stdin
@@ -24,6 +27,9 @@ const HELP: &str = "reel: a live video editor for coding agents, on HyperFrames
   reel wait [--after N] [--secs 120]                 wait for the person's next request
   reel wait --track captions                         wait until another agent has filled a track
   reel undo                                          take back your last edit
+  reel guide                                         how to edit here, and the person's own rules; agents read this first
+  reel rules                                         those rules, and the file to write them in
+  reel teach [off]                                   tell the agents on this Mac that Reel Factory exists
   reel mcp                                           serve these as MCP tools on stdin and stdout
   reel render [--quality draft|standard|high]        make the MP4
 
@@ -99,15 +105,59 @@ fn reach(dir: &Path, method: &str, path: &str, body: &str, secs: u64) -> Result<
 
 fn new(a: &Args) -> Result<String, String> {
     let dir = PathBuf::from(a.words.get(1).ok_or("give a folder name")?);
-    let (w, h) = a.flag("size").unwrap_or("1080x1920").split_once('x').ok_or("--size looks like 1080x1920")?;
-    let side = |s: &str| s.parse::<u32>().ok().filter(|n| (240..=4320).contains(n) && n % 2 == 0).ok_or("size must be even numbers from 240 to 4320");
-    let name = dir.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
-    let project = Project { title: a.flag("title").unwrap_or(&name).to_string(), width: side(w)?, height: side(h)?, fps: 30 };
-    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-    let e = Engine::create(&dir, project)?;
-    compile::install_assets(&dir)?;
-    compile::write(&dir, &e.state, &e.media)?;
+    make(&dir, a.flag("title"), a.flag("size").unwrap_or("1080x1920"), a.flag("fps").unwrap_or("30"))?;
     Ok(format!("made {}", dir.display()))
+}
+
+fn make(dir: &Path, title: Option<&str>, size: &str, fps: &str) -> Result<(), String> {
+    let (w, h) = size.split_once('x').ok_or("--size looks like 1080x1920")?;
+    let side = |s: &str| s.parse::<u32>().ok().filter(|n| (240..=4320).contains(n) && n % 2 == 0).ok_or("size must be even numbers from 240 to 4320");
+    let fps = fps.parse().ok().filter(|n| [24, 25, 30, 50, 60].contains(n)).ok_or("--fps must be 24, 25, 30, 50 or 60")?;
+    let name = dir.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+    let project = Project { title: title.unwrap_or(&name).to_string(), width: side(w)?, height: side(h)?, fps };
+    std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+    let e = Engine::create(dir, project)?;
+    compile::install_assets(dir)?;
+    compile::write(dir, &e.state, &e.media)
+}
+
+/// From a name and a clip to a reel the person is looking at. Run again, it does only what is missing.
+fn start(name: &str, clip: Option<&str>, a: &Args, fps: &str) -> Result<(PathBuf, String), String> {
+    if std::env::var_os("REEL_TICKET").is_some() { return Err("you were started to edit one reel; `start` is for other chats".into()) }
+    if name.starts_with('.') || name.contains(['/', '\\']) || name.trim().is_empty() { return Err("give a short name, not a path. `reel folder` says where reels are kept".into()) }
+    let clip = clip.map(|c| std::path::absolute(c).and_then(|c| c.canonicalize()).map_err(|e| format!("{c}: {e}"))).transpose()?;
+    let s = ensure_app()?;
+    let dir = Path::new(home_page(&s)?["folder"].as_str().ok_or("no reels folder")?).join(name);
+    let mut said = vec![];
+    if !dir.join("reel.json").exists() {
+        make(&dir, a.flag("title"), a.flag("size").unwrap_or("1080x1920"), fps)?;
+        said.push("made a new reel".to_string());
+    }
+    let page = into_app(&s, &dir)?;
+    if let Some(clip) = clip {
+        let has = |f: fn(&live_editor::model::Media) -> bool| Engine::look(&dir).map(|e| e.media.iter().any(|m| m.name == "take1" && f(m)));
+        if has(|_| true)? { said.push("take1 is here already, so the clip was not brought in again. `reel import` adds another".into()) } else {
+            reach(&dir, "POST", "/api/import", &serde_json::json!({"file": clip, "name": "take1"}).to_string(), 1800)?;
+            said.push("brought in the clip as take1".into());
+        }
+        if has(|m| m.width > 0 && m.cutout.is_none())? {
+            // A clip with nobody in it is still a clip. The 3D worlds need a person, so say what is missing.
+            said.push(match reach(&dir, "POST", "/api/cutout?name=take1", "", 1800) { Ok(_) => "cut the speaker out".into(), Err(e) => format!("no cutout of the speaker, so no 3D worlds: {e}") });
+        }
+    }
+    let show = show(&s, &page, a)?;
+    said.push(format!("open at {show}"));
+    Ok((dir.clone(), format!("{}\nfolder: {}\n{}", said.join("\n"), dir.display(), state_of(&dir)?)))
+}
+
+fn list() -> Result<String, String> {
+    let home = home_page(&ensure_app()?)?;
+    let all: Vec<String> = home["projects"].as_array().into_iter().flatten().map(|p| format!("{}  {}", p["id"].as_str().unwrap_or(""), p["dir"].as_str().unwrap_or(""))).collect();
+    Ok(if all.is_empty() { "no reels yet".into() } else { all.join("\n") })
+}
+
+fn home_page(s: &client::Session) -> Result<serde_json::Value, String> {
+    serde_json::from_str(&client::request(s, "GET", "/api/home", "", Duration::from_secs(5))?).map_err(|e| e.to_string())
 }
 
 fn import(a: &Args) -> Result<String, String> {
@@ -186,11 +236,19 @@ fn state_of(dir: &Path) -> Result<String, String> {
 }
 
 fn tools(a: &Args) -> Result<String, String> {
+    // An agent's tools may run in any folder, so the reel that `start` opened is the one meant from then on.
+    let current = std::cell::RefCell::new(None::<PathBuf>);
+    let project = || match (&*current.borrow(), a.flag("project")) { (Some(d), None) => Ok(d.clone()), _ => a.project().map_err(|e| format!("{e}. Use the tool `start` with the reel's name")) };
     mcp::serve(&|name, input| match mcp::act(name, input, who, url)? {
-        mcp::Act::Guide => Ok(format!("These tools stand for the `reel` commands in this guide: state, words, effects (reel fx), edit (reel do), say, wait, render.\n\n{}", agents::GUIDE)),
-        mcp::Act::State => state_of(&a.project()?),
-        mcp::Act::Words(source) => words_of(&a.project()?, &source),
-        mcp::Act::Ask(method, path, body, secs) => reach(&a.project()?, method, &path, &body, secs),
+        mcp::Act::Guide => Ok(format!("These tools stand for the `reel` commands in this guide: start, state, words, effects (reel fx), edit (reel do), say, wait, render.\n\n{}", teach::guide(&teach::rules()?))),
+        mcp::Act::Start(name, clip, fps) => {
+            let (dir, said) = start(&name, clip.as_deref(), a, &fps.unwrap_or(30).to_string())?;
+            *current.borrow_mut() = Some(dir);
+            Ok(said)
+        }
+        mcp::Act::State => state_of(&project()?),
+        mcp::Act::Words(source) => words_of(&project()?, &source),
+        mcp::Act::Ask(method, path, body, secs) => reach(&project()?, method, &path, &body, secs),
     })?;
     Ok(String::new())
 }
@@ -244,8 +302,13 @@ fn open(a: &Args, project: bool) -> Result<String, String> {
     let dir = match a.words.get(1) { Some(d) => Some(client::find_project(&here.join(d))?), None if project => Some(a.project()?), None => client::find_project(&here).ok() };
     let s = ensure_app()?;
     let to = match dir { Some(d) => into_app(&s, &d)?, None => "/".into() };
+    show(&s, &to, a)
+}
+
+/// Show a page of the app to the person, and say its address.
+fn show(s: &client::Session, to: &str, a: &Args) -> Result<String, String> {
     let show = format!("http://127.0.0.1:{}{to}", s.port);
-    let enter = format!("http://127.0.0.1:{}/enter?key={}&to={}", s.port, s.token, url(&to));
+    let enter = format!("http://127.0.0.1:{}/enter?key={}&to={}", s.port, s.token, url(to));
     if a.flag("browser") != Some("no") {
         let tool = if cfg!(target_os = "macos") { "open" } else { "xdg-open" };
         std::process::Command::new(tool).arg(enter).status().map_err(|e| format!("cannot open a browser: {e}. Go to {show}"))?;
@@ -255,7 +318,7 @@ fn open(a: &Args, project: bool) -> Result<String, String> {
 
 fn status() -> Result<String, String> {
     let Some(s) = client::app(&client::app_home()?) else { return Ok("Reel Factory is not running. Nothing is open.".into()) };
-    let v: serde_json::Value = serde_json::from_str(&client::request(&s, "GET", "/api/home", "", Duration::from_secs(5))?).map_err(|e| e.to_string())?;
+    let v = home_page(&s)?;
     let open: Vec<String> = v["projects"].as_array().into_iter().flatten().filter(|p| p["open"] == true).map(|p| format!("  {}  {} tab(s), {} agent(s) at work  {}", p["id"].as_str().unwrap_or(""), p["viewers"], p["working"].as_array().map_or(0, Vec::len), p["dir"].as_str().unwrap_or(""))).collect();
     Ok(format!("Reel Factory: http://127.0.0.1:{} (films on {}), {} MB\n{}", v["port"], v["filmPort"], v["memory"], if open.is_empty() { "  no project open".into() } else { open.join("\n") }))
 }
@@ -263,7 +326,7 @@ fn status() -> Result<String, String> {
 fn folder(a: &Args) -> Result<String, String> {
     let s = ensure_app()?;
     let Some(to) = a.words.get(1) else {
-        let v: serde_json::Value = serde_json::from_str(&client::request(&s, "GET", "/api/home", "", Duration::from_secs(5))?).map_err(|e| e.to_string())?;
+        let v = home_page(&s)?;
         return Ok(v["folder"].as_str().unwrap_or("").into());
     };
     let to = std::env::current_dir().map_err(|e| e.to_string())?.join(to);
@@ -278,6 +341,16 @@ fn quit_app() -> Result<String, String> {
     Ok("stopped".into())
 }
 
+fn rules() -> Result<String, String> {
+    let (file, text) = (teach::rules_file()?, teach::rules()?);
+    Ok(if text.is_empty() { format!("No rules yet. Write them, in plain words, in {}", file.display()) } else { format!("{text}\n\nChange them in {}", file.display()) })
+}
+
+fn teach_agents(a: &Args) -> Result<String, String> {
+    let on = match a.words.get(1).map(String::as_str) { None => true, Some("off") => false, Some(x) => return Err(format!("teach {x:?}: use `reel teach` or `reel teach off`")) };
+    teach::teach(Path::new(&std::env::var_os("HOME").ok_or("no home folder")?), on)
+}
+
 fn run() -> Result<String, String> {
     let a = Args::read()?;
     let body = |text: String, kind: &str| serde_json::json!({"do": kind, "text": text}).to_string();
@@ -288,6 +361,8 @@ fn run() -> Result<String, String> {
         "status" => status(),
         "folder" => folder(&a),
         "quit" => quit_app(),
+        "start" => start(a.words.get(1).ok_or("give the reel a name")?, a.flag("clip"), &a, a.flag("fps").unwrap_or("30")).map(|r| r.1),
+        "list" => list(),
         "new" => new(&a),
         "import" => import(&a),
         "cutout" => cut_out(&a),
@@ -295,6 +370,9 @@ fn run() -> Result<String, String> {
         "fx" => effects(&a),
         "state" => state_of(&a.project()?),
         "mcp" => tools(&a),
+        "guide" => Ok(teach::guide(&teach::rules()?)),
+        "rules" => rules(),
+        "teach" => teach_agents(&a),
         "do" => {
             let mut text = String::new();
             std::io::stdin().read_to_string(&mut text).map_err(|e| e.to_string())?;

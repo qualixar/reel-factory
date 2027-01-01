@@ -98,6 +98,8 @@ chmod 755 "$app/Contents/MacOS/open-reel"
 "$BIN/reel" help >/dev/null || stop "the app was copied but does not start. Tell us: https://github.com/$REPO/issues"
 found=""
 for pair in "claude:Claude Code" "codex:Codex" "agy:Antigravity"; do have "${pair%%:*}" && found="$found${found:+, }${pair#*:}"; done
+# A small plugin in each agent, so "make a reel from this clip" works in any chat. `reel teach off` takes it back.
+"$BIN/reel" teach 2>/dev/null | sed 's/^/    /' || true
 say ""
 say "Ready. Open Reel Factory from your Applications folder, or type: reel"
 say "Agents found: ${found:-none yet. You need one of Claude Code, Codex or Antigravity}"

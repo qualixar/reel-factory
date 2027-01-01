@@ -1,0 +1,20 @@
+{
+  "name": "qualixar-reel-factory",
+  "interface": {
+    "displayName": "Qualixar Reel Factory"
+  },
+  "plugins": [
+    {
+      "name": "reel-factory",
+      "source": {
+        "source": "local",
+        "path": "./plugin"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Creativity"
+    }
+  ]
+}

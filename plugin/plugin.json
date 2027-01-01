@@ -1,0 +1,24 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "reel-factory",
+  "version": "0.1.0",
+  "description": "Edit your own clip into a reel, live on a timeline you can watch: cuts, captions, 3D worlds and sound, by the agent you already use.",
+  "author": {
+    "name": "Varun Pratap Bhardwaj",
+    "url": "https://qualixar.com"
+  },
+  "homepage": "https://github.com/qualixar/reel-factory",
+  "repository": "https://github.com/qualixar/reel-factory",
+  "license": "MIT",
+  "keywords": [
+    "video",
+    "reels",
+    "shorts",
+    "video-editing",
+    "captions",
+    "mcp",
+    "hyperframes"
+  ],
+  "displayName": "Qualixar Reel Factory",
+  "logo": "assets/logo.png"
+}

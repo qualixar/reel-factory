@@ -168,7 +168,7 @@ export function worlds({ canvas, beats, cuts, screens = [], dur, brand }) {
         float z = word(low, q - vec2(0., (1. - hitB) * .3), vec2(.5, .835), vec2(.84, .2)); float zs = word(low, q + vec2(-.014, -.009), vec2(.5, .835), vec2(.84, .2)); c = mix(c, ink, zs * hitB); c = mix(c, mix(${glsl("#fffaf0")}, spot, step(.5, lum(paper))), z * hitB);
         float fibre = vn(p * vec2(420., 760.)) * .5 + hash(p * 1400.) * .5; c *= .93 + .11 * fibre; gl_FragColor = vec4(c, 1.); }`, u);
     return { draw(t, b) {
-      const text = (b.text || "DAYLIGHT").toUpperCase(), half = text.includes(" ") ? text.indexOf(" ") : Math.ceil(text.length / 2) - (text === "DAYLIGHT" ? 1 : 0), k = (t - b.at) / b.len, swap = Math.max(0, Math.floor((t - b.at - b.len * 0.52) / 0.095)), look0 = LOOKS[(swap + Math.round(b.at * 2)) % LOOKS.length];
+      const text = (b.text || "DAYLIGHT").trim().replace(/\s+/g, " ").toUpperCase(), half = text.includes(" ") ? text.indexOf(" ") : Math.ceil(text.length / 2) - (text === "DAYLIGHT" ? 1 : 0), k = (t - b.at) / b.len, swap = Math.max(0, Math.floor((t - b.at - b.len * 0.52) / 0.095)), look0 = LOOKS[(swap + Math.round(b.at * 2)) % LOOKS.length];
       for (const fam of ["Anton", "Instrument Serif"]) if (!words.has(fam + text)) words.set(fam + text, [type(text.slice(0, half).trim(), fam), type(text.slice(half).trim(), fam)]);
       const [a, c] = words.get((look0[4] ? "Instrument Serif" : "Anton") + text);
       u.t.value = t; u.rise.value = out((k - 0.24) / 0.1); u.top.value = a; u.low.value = c; u.hitA.value = out((k - 0.27) / 0.08); u.hitB.value = out((k - 0.37) / 0.08); u.kind.value = look0[3]; u.paper.value.copy(k < 0.24 ? rgb("#101a5c") : rgb(look0[0])); u.spot.value.copy(rgb(look0[1])); u.ink.value.copy(rgb(look0[2]));

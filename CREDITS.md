@@ -7,7 +7,7 @@
 | [FFmpeg/FFmpeg](https://github.com/FFmpeg/FFmpeg) | Reads and writes video and sound | LGPL 2.1 or later; some builds are GPL | Installed beside the app |
 | [ggml-org/whisper.cpp](https://github.com/ggml-org/whisper.cpp) | Hears the words in your clip | MIT, and so is OpenAI's Whisper model | Installed beside the app |
 | [tokio-rs/axum](https://github.com/tokio-rs/axum) and [tokio-rs/tokio](https://github.com/tokio-rs/tokio) | The local server | MIT | Compiled in |
-| [greensock/GSAP](https://github.com/greensock/GSAP) | The timeline inside each film | GreenSock standard licence, free to use, not open source | Loaded from a CDN by the film page |
+| [greensock/GSAP](https://github.com/greensock/GSAP) | The timeline inside each film | [GSAP standard licence](https://gsap.com/community/standard-license/): free, not open source, and not for no-code animation builders that compete with Webflow | Loaded from a CDN by the film page |
 
 Optional: [DepthAnything/Video-Depth-Anything](https://github.com/DepthAnything/Video-Depth-Anything). The small model (Apache 2.0) made the depth in our own launch reel. The app does not run it for you yet.
 

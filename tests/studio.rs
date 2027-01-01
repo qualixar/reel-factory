@@ -106,10 +106,10 @@ fn settings_are_checked_and_kept() {
 #[test]
 fn agents_may_only_run_reel() {
     let s = Settings::default();
-    let job = Task { dir: Path::new("/tmp"), request: "bigger title", jobs: &JOBS, others: &[], media: &[], timeline: "TIMELINE", build: false, ticket: "secret", settings: &s, reel: Path::new("/opt/reel") };
+    let job = Task { dir: Path::new("/tmp"), request: "bigger title", jobs: &JOBS, others: &[], media: &[], timeline: "TIMELINE", build: false, ticket: "secret", settings: &s, reel: Path::new("/opt/reel"), rules: "Keep my pauses." };
     for k in KINDS {
         let text = prompt(k, &job);
-        assert!(text.contains("bigger title") && (text.contains("/opt/reel <command> --as") || k.id == "claude" && text.contains("\"as\": \"claude:everything\"")) && text.contains("TIMELINE") && !text.contains("secret"));
+        assert!(text.contains("bigger title") && (text.contains("/opt/reel <command> --as") || k.id == "claude" && text.contains("\"as\": \"claude:everything\"")) && text.contains("TIMELINE") && text.trim_end().ends_with("Keep my pauses.") && !text.contains("secret"));
         let Ok((c, _)) = command(k, &job) else { continue }; // not installed here
         let args: Vec<String> = c.as_std().get_args().map(|a| a.to_string_lossy().to_string()).collect();
         assert!(!args.iter().any(|a| a.contains("dangerously") || a.contains("bypass") || a == "danger-full-access"), "{}: {args:?}", k.id);
@@ -150,7 +150,10 @@ fn mcp_speaks_the_protocol() {
     let hello = ask(json!({"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26"}})).unwrap();
     assert_eq!(hello["result"]["protocolVersion"], "2025-03-26");
     assert!(ask(json!({"jsonrpc":"2.0","method":"notifications/initialized"})).is_none());
-    assert_eq!(ask(json!({"jsonrpc":"2.0","id":2,"method":"tools/list"})).unwrap()["result"]["tools"].as_array().unwrap().len(), 8);
+    assert_eq!(ask(json!({"jsonrpc":"2.0","id":2,"method":"tools/list"})).unwrap()["result"]["tools"].as_array().unwrap().len(), 9);
+    // Some agents load every tool into every chat. Four characters are about one token.
+    let paid: usize = mcp::tools().as_array().unwrap().iter().map(|t| t["name"].to_string().len() + t["description"].to_string().len() + t["inputSchema"].to_string().len()).sum();
+    assert!(paid < 2200, "the MCP tools cost {paid} characters in every chat");
     let edit = ask(json!({"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"edit","arguments":{"as":"claude","edits":[{"do":"undo"}]}}})).unwrap();
     assert!(edit["result"]["content"][0]["text"].as_str().unwrap().contains("/api/do?agent=claude") && edit["result"]["isError"] == false);
     assert_eq!(ask(json!({"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"edit","arguments":{}}})).unwrap()["result"]["isError"], true);

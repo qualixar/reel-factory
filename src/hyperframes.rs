@@ -96,8 +96,9 @@ fn percent(line: &str) -> Option<u8> {
 
 /// Render the whole project. `progress` gets 0 to 100.
 pub async fn render(dir: &Path, out: &str, quality: &str, progress: impl Fn(u8)) -> Result<(), String> {
+    let fps = crate::engine::Engine::look(dir)?.project.fps.to_string();
     let mut child = hyperframes(dir)
-        .args(["render", ".", "-o", out, "--quality", quality])
+        .args(["render", ".", "-o", out, "--quality", quality, "--fps", &fps])
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()

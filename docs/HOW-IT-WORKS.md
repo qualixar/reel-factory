@@ -26,6 +26,12 @@ Three jobs: cuts (with captions), graphics, sound (with music). In one request a
 - An agent's times are read against the timeline it was last shown, so a cut made meanwhile does not put its work in the wrong place.
 - Captions are written again after each cut. Captions you edited are kept.
 
+## What an agent knows
+- `reel teach` installs a small plugin in Claude Code, Codex and Antigravity, through each one's own program: one skill and the MCP tools. Hermes, or an agent whose program refuses, gets the skill alone. Never both, because both would be listed and paid for. `reel teach off` takes it back. A skill file you changed is left alone.
+- Agents list every skill in every chat and cut long descriptions, some to about 60 characters. So ours is under 160, says what it is for in the first words, and only points at `reel guide`. A test holds it there, and holds the nine MCP tools under 2,200 characters.
+- `reel guide` prints how to edit here, then your own rules from `~/.reel/rules.md`. Agents started from the app get the same text. A rules file that cannot be read stops the request with the reason.
+- Any `reel` command an agent runs starts the app if it is closed, and opens the reel in it.
+
 ## The record
 `edits.jsonl` is the truth: one batch on each line, written and flushed before anybody sees it. A crash keeps all of a batch or none of it. A damaged file is an error, never an empty film. One program at a time may write to a project.
 

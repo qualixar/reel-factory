@@ -50,6 +50,8 @@ Pick the model for each one, from Claude Opus to GPT-6.3 Astra to Gemini Neon, h
 - **Hundreds of HyperFrames blocks,** found by searching, plus scenes an agent draws for you.
 - **Creator and developer views.** Big and simple, or every edit as it is written.
 - **Replay the edit.** Play the whole build back, for your own behind the scenes.
+- **A plugin for your agents.** After setup, say "make a reel from this clip" in any new Claude Code, Codex or Antigravity chat. The plugin has one short skill and nine MCP tools, and it costs about 80 tokens in the skill list. Hermes gets the skill. `reel teach` adds an agent you install later.
+- **Your own rules.** Write how you like your reels in `~/.reel/rules.md`, in plain words. Every agent reads it before it edits, and your rules win.
 - **Your folder.** Choose where your reels live. Each one is a normal folder you can move, copy or back up.
 
 <details>
@@ -61,7 +63,7 @@ Pick the model for each one, from Claude Opus to GPT-6.3 Astra to Gemini Neon, h
 - One of Claude Code, Codex or Antigravity, signed in. Reel Factory is free. Your agent's own plan or limits still apply.
 - The full setup took 86 seconds on our connection. It downloads about 1 GB: FFmpeg, Node.js, HyperFrames and a speech model, and only what you do not have.
 
-Everything goes in `~/.reel`, plus the `reel` command and Reel Factory in your Applications folder. To remove it, run `reel quit` and delete those three. Your reels stay.
+Everything goes in `~/.reel`, plus the `reel` command, Reel Factory in your Applications folder, and the plugin in each agent. To remove it, run `reel teach off` and `reel quit`, then delete the first three. Your reels stay.
 
 </details>
 
@@ -89,6 +91,18 @@ reel
 ```
 
 Each download is checked against a fixed fingerprint before it is used. The steps your agent follows are in [INSTALL.md](INSTALL.md).
+
+The app is the part that edits, so install it first. To add the plugin to one agent by hand:
+
+```sh
+claude plugin marketplace add qualixar/reel-factory
+claude plugin install reel-factory@qualixar-reel-factory
+
+codex plugin marketplace add qualixar/reel-factory
+codex plugin add reel-factory@qualixar-reel-factory
+
+agy plugin install ~/.reel/plugin/plugin
+```
 
 To build it yourself, install Rust and run `cargo build --release`.
 
@@ -127,4 +141,4 @@ If Reel Factory saves you an evening of editing, [give it a star](https://github
 <p align="center">
   <a href="https://qualixar.com">qualixar.com</a> · <a href="https://x.com/varunPbhardwaj">X</a> · <a href="https://instagram.com/qualixar_ai">Instagram</a> · <a href="https://github.com/qualixar">More from Qualixar</a>
 </p>
-<p align="center"><sub>MIT licence. Claude, Codex, Antigravity, GPT and Gemini belong to their owners. This project is independent and not endorsed by them.</sub></p>
+<p align="center"><sub>The code is under the MIT licence. The Qualixar name and logo are not part of it. Claude, Codex, Antigravity, GPT and Gemini belong to their owners. This project is independent and not endorsed by them.</sub></p>

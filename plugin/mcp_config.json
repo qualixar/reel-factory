@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "reel": {
+      "command": "/bin/sh",
+      "args": [
+        "-c",
+        "exec ~/.local/bin/reel mcp"
+      ],
+      "timeoutSeconds": 1800
+    }
+  }
+}

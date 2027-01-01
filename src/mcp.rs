@@ -9,16 +9,17 @@ fn tool(name: &str, about: &str, fields: Value, needed: &[&str], reads: bool) ->
 }
 
 pub fn tools() -> Value {
-    let who = json!({"type": "string", "description": "Your name and role, such as claude:graphics"});
-    let text = |d: &str| json!({"type": "string", "description": d});
+    // Every word here is paid for in each chat of an agent that loads all tools at once, so it stays short. The guide has the rest.
+    let text = json!({"type": "string"});
     json!([
-        tool("guide", "How to edit a video here. Read this first.", json!({}), &[], true),
-        tool("state", "The sources and every clip on the timeline.", json!({}), &[], true),
-        tool("words", "What is said in a source, with times.", json!({"source": text("Source name, such as take1")}), &["source"], true),
-        tool("effects", "Find effects, HyperFrames blocks and sounds.", json!({"search": text("Words to look for; empty lists the built-in ones")}), &[], true),
-        tool("edit", "Send edits. All of them land, or none do.", json!({"edits": {"type": "array", "items": {"type": "object"}, "description": "Edits as the guide describes, such as {\"do\":\"add\", ...}"}, "as": who}), &["edits", "as"], false),
-        tool("say", "Tell the person, in one sentence, what you are doing.", json!({"text": text("The sentence"), "as": who}), &["text", "as"], false),
-        tool("wait", "Wait for the person's next request, or for another agent to fill a track.", json!({"after": {"type": "integer", "description": "Only requests after this edit number"}, "track": {"type": "string", "enum": ["video", "graphics", "captions", "sound", "music"]}, "seconds": {"type": "integer", "minimum": 1, "maximum": 600}}), &[], true),
+        tool("guide", "How to edit here, and the person's own rules. Read first.", json!({}), &[], true),
+        tool("start", "Make a reel from a clip, or open the one of that name.", json!({"name": text, "clip": {"type": "string", "description": "file path"}, "fps": {"type": "integer"}}), &["name"], false),
+        tool("state", "Sources and every clip on the timeline.", json!({}), &[], true),
+        tool("words", "What a source says, with times.", json!({"source": text}), &["source"], true),
+        tool("effects", "Find effects, blocks and sounds.", json!({"search": text}), &[], true),
+        tool("edit", "Send edits from the guide. All land or none.", json!({"edits": {"type": "array", "items": {"type": "object"}}, "as": {"type": "string", "description": "agent:role"}}), &["edits", "as"], false),
+        tool("say", "Tell the person what you are doing.", json!({"text": text, "as": text}), &["text", "as"], false),
+        tool("wait", "Wait for the person's next note, or for a track to fill.", json!({"after": {"type": "integer"}, "track": {"type": "string", "enum": ["video", "graphics", "captions", "sound", "music"]}, "seconds": {"type": "integer", "minimum": 1, "maximum": 600}}), &[], true),
         tool("render", "Make the MP4.", json!({"quality": {"type": "string", "enum": ["draft", "standard", "high"]}}), &[], false),
     ])
 }
@@ -27,6 +28,8 @@ pub fn tools() -> Value {
 #[derive(Debug, PartialEq)]
 pub enum Act {
     Guide,
+    /// name, clip, frames a second
+    Start(String, Option<String>, Option<u64>),
     State,
     Words(String),
     /// method, path, body, seconds to wait
@@ -38,6 +41,7 @@ pub fn act(name: &str, a: &Value, who: impl Fn(&str) -> String, url: impl Fn(&st
     let need = |k: &str| a[k].as_str().filter(|t| !t.trim().is_empty()).ok_or(format!("{k} is needed"));
     Ok(match name {
         "guide" => Act::Guide,
+        "start" => Act::Start(need("name")?.into(), a["clip"].as_str().filter(|c| !c.is_empty()).map(String::from), a["fps"].as_u64()),
         "state" => Act::State,
         "words" => Act::Words(need("source")?.into()),
         "effects" => Act::Ask("GET", format!("/api/fx?q={}", url(s("search"))), String::new(), 30),
