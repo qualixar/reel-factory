@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Qualixar Reel Factory</title><link rel="stylesheet" href="/ui/style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='%2300D4AA' stroke-linecap='round'%3E%3Cpath d='M11 4L11 16Q11 21 16 21Q21 21 21 16L21 4M16 21L16 29' stroke-width='2.5'/%3E%3Cpath d='M22 23L27 29' stroke-width='2'/%3E%3C/svg%3E"></head>
+<body data-token="{{token}}" id="home">
+<main>
+  <header><svg id="mark" viewBox="0 0 32 32" fill="none" stroke="#00D4AA" stroke-linecap="round" aria-hidden="true"><path d="M11 4 L11 16 Q11 21 16 21 Q21 21 21 16 L21 4M16 21L16 29" stroke-width="2.5"/><path d="M22 23L27 29" stroke-width="2"/></svg><h1>Qualixar <b>Reel Factory</b></h1></header>
+  <form id="new"><input id="name" maxlength="80" placeholder="Name your next reel" aria-label="Name your next reel" autocomplete="off"><button class="main">New reel</button></form>
+  <p id="where">New reels go in <b id="reels-folder"></b> <button id="change" type="button">Change folder</button></p>
+  <p id="note" aria-live="polite"></p>
+  <section id="welcome" hidden>
+    <h2>Welcome. Three steps to your first reel.</h2>
+    <ol><li>Choose the folder above, and give your reel a name.</li><li>Drop in a clip of you talking, 10 to 60 seconds.</li><li>Write one message, tick your agents and press Send.</li></ol>
+    <p>Reel Factory is free and open source. A star on GitHub helps other people find it.</p>
+    <div><a class="star" href="https://github.com/qualixar/reel-factory" target="_blank" rel="noopener">★ Star us on GitHub</a><button id="later" type="button">Start</button></div>
+  </section>
+  <ol id="list"></ol>
+  <footer><span id="health"></span><button id="quit">Quit Reel Factory</button></footer>
+  <p id="made"><a class="star" href="https://github.com/qualixar/reel-factory" target="_blank" rel="noopener">★ Star us on GitHub</a><span>Made by <a href="https://github.com/varun369" target="_blank" rel="noopener">Varun Pratap Bhardwaj</a> at <a href="https://qualixar.com" target="_blank" rel="noopener">qualixar.com</a>. Free, MIT licence. <span id="version"></span></span></p>
+</main>
+<script type="module" src="/ui/home.js"></script>
+</body>
+</html>

@@ -1,0 +1,31 @@
+[package]
+name = "live-editor"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Live video editor for coding agents, on HyperFrames"
+
+[lib]
+name = "live_editor"
+path = "src/lib.rs"
+
+[[bin]]
+name = "reel"
+path = "src/main.rs"
+
+[dependencies]
+axum = "0.8"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "sync", "process", "io-util", "time", "signal"] }
+tokio-stream = { version = "0.1", features = ["sync"] }
+tower = { version = "0.5", features = ["util"] }
+tower-http = { version = "0.6", features = ["fs", "set-header"] }
+
+[dev-dependencies]
+tempfile = "3"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+strip = true

@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Qualixar Reel Factory</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/ui/style.css">
+</head>
+<body data-mode="creator" data-token="{{token}}">
+<header id="top">
+  <svg id="mark" viewBox="0 0 32 32" fill="none" stroke="#00D4AA" stroke-linecap="round" aria-hidden="true"><path d="M11 4 L11 16 Q11 21 16 21 Q21 21 21 16 L21 4M16 21L16 29" stroke-width="2.5"/><path d="M22 23L27 29" stroke-width="2"/></svg><a id="brand" href="/" title="All your reels"><strong>Qualixar <span>Reel Factory</span></strong></a><h1 id="title"></h1><span id="length"></span>
+  <div id="agents" aria-label="Agents"></div>
+  <div class="switch" role="group" aria-label="View">
+    <button id="to-creator" aria-pressed="true">Creator</button><button id="to-developer" aria-pressed="false">Developer</button>
+  </div>
+  <button id="record" aria-pressed="false"><i aria-hidden="true"></i><span>Record</span></button>
+  <button id="replay">Replay the edit</button>
+  <button id="render" class="main">Export</button>
+  <button id="gear" class="icon" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 14.6a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-2.7 1.1v.2a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-2.8-1.1l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0-1.1-2.7h-.2a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.1-2.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3h.1a1.6 1.6 0 0 0 1-1.4v-.2a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 2.7 1.1l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8v.1a1.6 1.6 0 0 0 1.4 1h.2a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/></svg></button>
+</header>
+<main id="desk">
+  <section id="library" aria-label="Library">
+    <div id="where"><span id="folder"></span><button id="open-folder">Open folder</button></div>
+    <button id="add">Add files</button><input id="files" type="file" multiple hidden accept="video/*,audio/*,image/png,image/jpeg,image/webp">
+    <div id="tabs" role="tablist" aria-label="Library">
+      <button role="tab" id="tab-media" aria-controls="list-media">Media</button><button role="tab" id="tab-scenes" aria-controls="list-scenes">Scenes</button><button role="tab" id="tab-sounds" aria-controls="list-sounds">Sounds</button><button role="tab" id="tab-effects" aria-controls="list-effects">Effects</button>
+    </div>
+    <div class="list" id="list-media" role="tabpanel" aria-labelledby="tab-media"></div>
+    <div class="list" id="list-scenes" role="tabpanel" aria-labelledby="tab-scenes" hidden></div>
+    <div class="list" id="list-sounds" role="tabpanel" aria-labelledby="tab-sounds" hidden></div>
+    <div class="list" id="list-effects" role="tabpanel" aria-labelledby="tab-effects" hidden><input id="find" type="search" placeholder="Search effects" aria-label="Search effects"><div id="effects"></div></div>
+    <p id="in-use" aria-live="polite"></p>
+  </section>
+  <section id="log" class="dev" aria-label="Agent log"><h2>Agent log <span id="log-count"></span></h2><ol></ol></section>
+  <section id="code" class="dev" aria-label="Code"><h2><span id="code-name">Edits</span> <span id="code-who"></span></h2><pre></pre></section>
+  <section id="motion" class="dev" aria-label="Motion">
+    <h2 id="motion-name">Motion</h2>
+    <svg viewBox="0 0 200 130" aria-hidden="true"><path class="axis" d="M10 110H190M10 20H190"/><path id="curve" d="M10 110C40 20 60 20 190 20"/><circle id="knob" r="4"/></svg>
+    <div id="sliders"></div><h2>Agents</h2><div id="roles"></div><h2>This edit</h2><dl id="stats"></dl>
+  </section>
+  <section id="feed" class="cre" aria-label="What is happening">
+    <p id="now" aria-live="polite"></p><ol id="said"></ol>
+    <div id="parts" aria-label="Parts of your video"></div>
+  </section>
+  <section id="ask-box" aria-label="Ask for a reel">
+    <form id="ask">
+      <textarea id="note" spellcheck="false" placeholder="Describe the reel you want, or what to change" aria-label="Describe the reel you want, or what to change" aria-describedby="heard"></textarea>
+      <div id="ask-row"><div id="who" role="group" aria-label="Who works on it"></div><button id="send" class="main">Send</button></div>
+    </form>
+    <p id="plan" aria-live="polite"></p><label id="again" hidden><input type="checkbox" id="again-box">Start the film again</label><p id="heard" aria-live="polite"></p>
+  </section>
+  <section id="stage" aria-label="Your video">
+    <div id="screen"><div id="empty">Your video appears here as the agents build it.</div></div>
+    <div id="tag"></div>
+    <div id="play-row">
+      <button id="to-start" class="icon" aria-label="Back to the start" title="Back to the start"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2.4v14H6zM19 5.6v12.8a.8.8 0 0 1-1.25.66L9.2 12.7a.8.8 0 0 1 0-1.4l8.55-6.36A.8.8 0 0 1 19 5.6z"/></svg></button>
+      <button id="play" aria-label="Play">Play</button><output id="clock">0:00.0</output>
+      <div id="sound"><button id="mute" class="icon" aria-label="Mute" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><path class="wave" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.4a8 8 0 0 1 0 11.2"/><path class="cross" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button><input id="volume" type="range" min="0" max="1" step="0.01" aria-label="Volume"></div>
+      <button id="loop" aria-pressed="false">Loop</button><select id="speed" aria-label="Speed"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select>
+      <button id="full" class="icon" aria-label="Full screen" title="Full screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+      <div id="render-state" aria-live="polite"></div></div>
+  </section>
+  <section id="timeline" aria-label="Timeline"><canvas id="ruler" height="24"></canvas><div id="tracks"></div><div id="head"></div></section>
+</main>
+<dialog id="settings" aria-labelledby="settings-title">
+  <header><h2 id="settings-title">Settings</h2><button id="settings-close">Done</button></header>
+  <h3>Who works on your reels</h3><p class="why">Each one uses your own sign-in on this computer, and may only edit this reel. In one request every job goes to one agent, so their work never clashes. If one fails, another takes its job.</p><div id="set-agents"></div><button id="fresh">Check for new models</button>
+  <h3>Motion skills</h3><p class="why">Extra craft the agents read when they draw their own scenes.</p><div id="set-powers"></div>
+  <h3>Use it from another app</h3><p class="why">Run one of these in a terminal to add Reel Factory as an MCP server.</p><div id="set-connect"></div>
+  <h3>This editor</h3><p id="set-words" class="why"></p><button id="layout-reset">Reset panel sizes</button>
+</dialog>
+<div id="toasts" role="status"></div><div id="drop" aria-hidden="true">Drop files to add them</div>
+<svg id="wires" aria-hidden="true"></svg><div id="cursors" aria-hidden="true"></div>
+<script type="module" src="/ui/app.js"></script>
+</body>
+</html>

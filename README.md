@@ -1,0 +1,130 @@
+<p align="center">
+  <img src="docs/images/banner.webp" width="100%" alt="Qualixar Reel Factory. One message. Your AI agents edit the reel, live, while you watch.">
+</p>
+
+<p align="center"><b>The live video editor your AI agents drive.</b><br>Drop in a clip of yourself talking. Write one message. Claude Code, Codex and Antigravity cut it, caption it, build 3D scenes from your own face and add sound, on one timeline, while you watch.</p>
+
+<p align="center">
+  <a href="https://github.com/qualixar/reel-factory/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/qualixar/reel-factory?style=for-the-badge&label=%E2%98%85%20Star%20us&color=ffc21a&labelColor=0b0c12"></a>
+  <a href="LICENSE"><img alt="Free, MIT licence" src="https://img.shields.io/badge/free-MIT%20licence-2148ff?style=for-the-badge&labelColor=0b0c12"></a>
+  <a href="https://github.com/qualixar/reel-factory/releases"><img alt="Latest release" src="https://img.shields.io/github/v/release/qualixar/reel-factory?style=for-the-badge&color=ff2f18&labelColor=0b0c12"></a>
+  <img alt="For Macs with Apple silicon" src="https://img.shields.io/badge/mac-Apple%20silicon-f1eadb?style=for-the-badge&labelColor=0b0c12">
+</p>
+
+## Copy this prompt
+
+Paste it into Claude Code, Codex or Antigravity. That is the whole setup.
+
+```text
+Set up Qualixar Reel Factory on my Mac. Follow https://github.com/qualixar/reel-factory and install everything I need. Ask me where to keep my reels.
+```
+
+Your agent asks you two or three questions, installs what is missing, and opens the app. You do not need Node.js, Homebrew, Git, a password or any coding.
+
+<p align="center"><img src="docs/images/live.gif" width="100%" alt="A screen recording of Reel Factory. Three agents work on one timeline, and the picture changes as each edit lands."></p>
+<p align="center"><sub>A real run, sped up four times. The coloured cursors are the three agents.</sub></p>
+
+## How it goes
+
+1. **Record yourself.** Ten to sixty seconds, any camera. One plain clip is enough.
+2. **Say what you want.** "Make a reel nobody can scroll past. Put me in a new world on every phrase."
+3. **Watch it happen.** The first cut and captions land in about a second. Then the agents build the rest in front of you.
+4. **Change anything by asking.** "Make the opening faster." Or drag it on the timeline yourself. Your own changes are never overwritten by agents working side by side.
+5. **Export.** A finished MP4 on your Mac.
+
+## One agent or three
+
+| You have | What happens |
+|---|---|
+| Claude Code, Codex **and** Antigravity | They work at the same time. One takes the graphics, one the sound, one the cut. Two agents never get the same job. |
+| Any two | They share the three jobs. If one fails, the other takes its job. |
+| Only one | It makes the whole reel. |
+
+Pick the model for each one, from Claude Opus to GPT-6.3 Astra to Gemini Neon, how hard it thinks, and what it may touch. The lists come from your own tools, so new models show up when you get them. Reel Factory uses the sign-in you already have and never sees your password.
+
+## What is inside
+
+- **Worlds.** Your face as a wall of bricks, cut into panels, printed on posters, drawn in light, written in the words of your prompt. Built in 3D from your own clip.
+- **Two film sets.** A night city where you are on every screen, and a robot factory that builds your video on a laptop.
+- **Captions on the word.** They follow every cut, by themselves.
+- **Hundreds of HyperFrames blocks,** found by searching, plus scenes an agent draws for you.
+- **Creator and developer views.** Big and simple, or every edit as it is written.
+- **Replay the edit.** Play the whole build back, for your own behind the scenes.
+- **Your folder.** Choose where your reels live. Each one is a normal folder you can move, copy or back up.
+
+<details>
+<summary><b>What it needs, and what it costs</b></summary>
+
+<br>
+
+- A Mac with Apple silicon (M1 or newer) and 4 GB of free space. The installer asks for macOS 13 or newer; we have tested on macOS 26 only. Windows and Linux are not ready.
+- One of Claude Code, Codex or Antigravity, signed in. Reel Factory is free. Your agent's own plan or limits still apply.
+- The full setup took 86 seconds on our connection. It downloads about 1 GB: FFmpeg, Node.js, HyperFrames and a speech model, and only what you do not have.
+
+Everything goes in `~/.reel`, plus the `reel` command and Reel Factory in your Applications folder. To remove it, run `reel quit` and delete those three. Your reels stay.
+
+</details>
+
+<details>
+<summary><b>Where your video goes</b></summary>
+
+<br>
+
+The editor runs on your Mac and does not upload your clip. Speech is turned into words on your Mac, and so is the cutout of you. Your agents read those words, the timeline and your messages, and send them to their own companies as they do in any chat. The film page loads GSAP from a public address. HyperFrames' usage counting is switched off when it runs from here.
+
+Only your own browser can open the editor, and it listens on your Mac only. The details and the limits are in [How it works](docs/HOW-IT-WORKS.md).
+
+</details>
+
+<details>
+<summary><b>Setting it up by hand</b></summary>
+
+<br>
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/qualixar/reel-factory/main/install.sh -o install-reel.sh
+less install-reel.sh
+sh install-reel.sh
+reel
+```
+
+Each download is checked against a fixed fingerprint before it is used. The steps your agent follows are in [INSTALL.md](INSTALL.md).
+
+To build it yourself, install Rust and run `cargo build --release`.
+
+</details>
+
+<details>
+<summary><b>Something is not working</b></summary>
+
+<br>
+
+- **The page says it is locked.** Open Reel Factory from your Applications folder, or type `reel`. That lets your browser in.
+- **An agent says Sign in.** Click it. The agent's own sign-in page opens.
+- **No captions.** The clip had no clear speech, or the speech model is missing. Run the installer again.
+- **Anything else.** [Open an issue](https://github.com/qualixar/reel-factory/issues) with what you typed and what you saw. `~/.reel/log.txt` often says why.
+
+</details>
+
+## Built on open source
+
+[HyperFrames](https://github.com/heygen-com/hyperframes) renders the film. [three.js](https://github.com/mrdoob/three.js) draws the worlds. [FFmpeg](https://github.com/FFmpeg/FFmpeg) handles video and sound. [whisper.cpp](https://github.com/ggml-org/whisper.cpp) hears your words. [Axum](https://github.com/tokio-rs/axum) and [Tokio](https://github.com/tokio-rs/tokio) run the app, which is written in [Rust](https://github.com/rust-lang/rust). Licences and thanks are in [CREDITS.md](CREDITS.md).
+
+The rest is ours: the timeline that several agents can share, the plan that gives each job one owner, and the worlds.
+
+## Star it
+
+If Reel Factory saves you an evening of editing, [give it a star](https://github.com/qualixar/reel-factory). It is how other people find it, and how we know to keep going. Ideas and broken reels are welcome in [issues](https://github.com/qualixar/reel-factory/issues). To change the code, start with [CONTRIBUTING.md](CONTRIBUTING.md).
+
+<br>
+
+<p align="center">
+  <a href="https://qualixar.com"><img src="assets/icon/icon.png" width="84" alt="Reel Factory icon"></a>
+</p>
+<p align="center">
+  Made by <a href="https://github.com/varun369"><b>Varun Pratap Bhardwaj</b></a> at <a href="https://qualixar.com"><b>Qualixar</b></a>,<br>an independent research initiative in AI Reliability Engineering.
+</p>
+<p align="center">
+  <a href="https://qualixar.com">qualixar.com</a> · <a href="https://x.com/varunPbhardwaj">X</a> · <a href="https://instagram.com/qualixar_ai">Instagram</a> · <a href="https://github.com/qualixar">More from Qualixar</a>
+</p>
+<p align="center"><sub>MIT licence. Claude, Codex, Antigravity, GPT and Gemini belong to their owners. This project is independent and not endorsed by them.</sub></p>

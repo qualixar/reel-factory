@@ -1,0 +1,8 @@
+{
+  "name": "reel-worlds",
+  "private": true,
+  "license": "MIT",
+  "scripts": { "build": "esbuild index.js --bundle --minify --format=iife --global-name=ReelWorld --legal-comments=eof --outfile=../assets/world/sets.js" },
+  "dependencies": { "three": "0.188.0" },
+  "devDependencies": { "esbuild": "*" }
+}
