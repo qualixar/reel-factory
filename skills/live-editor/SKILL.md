@@ -100,17 +100,26 @@ EOF
 ## Pictures
 `"fx":"picture"` with `text` set to a file name puts a picture from the project's `images` folder on screen.
 
-## Bloodshot 3D MetalRT plates
-Bloodshot is installed alongside `reel` on Apple silicon. Use it when a beat calls for a hardware ray-traced 3D object, a transparent 3D overlay (`VP9 WebM` with straight alpha), or millisecond picture and audio QA:
+## Recipes
+When the person names a recipe, or wants a reel like an earlier one, run `reel recipe use <name>` and follow what it prints on their clip. `reel recipe list` has the names. When they like a finished reel, offer to keep it: `reel recipe save <name>`.
+
+## The word shot: what they say lands in metal behind them
+The strongest single moment here. The speaker sits at a dark desk in a ray-traced 3D set; the word they say drops in behind their head in real metal as they say it, and the glass on the desk flies around them. It needs `reel cutout take1`, a tall reel and a seated or standing speaker.
 ```bash
-reel bloodshot celadon --name cup3d --dur 2.4 --transparent yes --set glaze=0.4
-reel do --as claude:graphics <<'EOF'
-{"do":"add","id":"p1","track":"graphics","fx":"plate","text":"cup3d","start":1.2,"dur":2.4,"params":{"y":220,"size":820,"scale":1}}
-EOF
+reel bloodshot word --text REAL --src take1 --name real --quality draft
 ```
-- `reel bloodshot` runs Bloodshot's CPU pre-render check (`--lint --json`) first and refuses a defective shot, then renders and brings the transparent `.webm` (or opaque `.mp4` with `--transparent no`) straight into `media/`.
-- `"fx":"plate"` layers any imported transparent 3D WebM, ProRes 4444 `.mov`, or B-roll video clip on `graphics`, synced to the timeline and placed with `x`, `y`, `size`, `scale` and `in`.
-- `reel qa` runs Bloodshot's WCAG 2.3.1 flash, picture-health and BS.1770-4 loudness QA on the finished video.
+- It finds the word in the transcript, starts 0.8 s before it and runs 3.8 s (`--dur`). For a word that is not spoken give `--in` and `--at`. One word, up to 10 letters.
+- `--metal gold|chrome|copper|red`, `--wall indigo|crimson|ember|slate`. Choose them for what the word means.
+- A draft takes about 15 seconds. When the person likes it, make it again under the same name without `--quality draft`: about 2 minutes.
+- It prints two edits that place the shot, with the speaker's own voice in it, and its sound. Cut the same seconds out of the plain clip. Do not caption the word that lands.
+- Once or twice in a reel, on the word that matters most.
+
+## Your own 3D scenes, and videos on top of videos
+- `"fx":"plate"` with `text` set to a source name puts any imported video on the graphics track, see-through if the file is (`.webm` or ProRes 4444 with alpha). Place it with `x`, `y`, `size`, `scale` and `in`.
+- If you write a scene in Blood for [Bloodshot](https://github.com/anomalyco/bloodshot), or have a Bloodshot `.json` project, `reel bloodshot <file> --name mine --dur 2.4` checks it, renders it and brings it in. It is see-through only if the scene leaves its background empty.
+
+## Before you say it is done
+After `reel render`, run `reel qa`. It looks for unsafe flashes, black or broken pictures, and sound that clips or cuts off.
 
 ## HyperFrames blocks
 `"fx":"block:<name>"` installs and plays any block from the HyperFrames registry, fitted to the frame. Place it with `params` `x`, `y`, `scale`.

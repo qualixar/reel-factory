@@ -1,5 +1,12 @@
 [
  {
+  "name": "landing",
+  "dur": 2.7,
+  "author": "Qualixar",
+  "licence": "CC0-1.0",
+  "source": "https://github.com/qualixar/reel-factory"
+ },
+ {
   "name": "whoosh",
   "dur": 0.43,
   "author": "qubodup",

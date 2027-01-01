@@ -18,6 +18,8 @@ MODEL_SUM="394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2"
 BLOODSHOT="0.1.2"
 BLOODSHOT_URL="https://anoma.ly/release/bloodshot/files/9a9b5a9eac22d4604675dcdb46731542e06eed8762abd054b1802463f34bf0cb/bloodshot-0.1.2-macos-arm64.tar.gz"
 BLOODSHOT_SUM="9a9b5a9eac22d4604675dcdb46731542e06eed8762abd054b1802463f34bf0cb"
+OIDN_URL="https://github.com/RenderKit/oidn/releases/download/v2.5.1/oidn-2.5.1.arm64.macos.tar.gz"
+OIDN_SUM="98e0aca8e7ab69e9f4f0191582a500fd8b0d9085d68662f18ab6469e934a6efd"
 BLOODSHOT_REQ='anchor apple generic and identifier "ly.anoma.bloodshot" and certificate leaf[subject.OU] = "5NZ4Q7NXJ4" and certificate leaf[field.1.2.840.113635.100.6.1.13] exists'
 HOME_DIR="$HOME/.reel"; TOOLS="$HOME_DIR/tools"; BIN="${REEL_BIN_DIR:-$HOME/.local/bin}"
 
@@ -50,7 +52,6 @@ fi
 mkdir "$tmp/kit" && tar -xzf "$kit" -C "$tmp/kit"
 install -m 755 "$tmp/kit/reel" "$BIN/.reel-new" && mv -f "$BIN/.reel-new" "$BIN/reel"
 install -m 755 "$tmp"/kit/cutout-* "$HOME_DIR/bin/"
-[ -d "$tmp/kit/bloodshot" ] && { rm -rf "$HOME_DIR/bloodshot"; cp -R "$tmp/kit/bloodshot" "$HOME_DIR/bloodshot"; }
 have whisper-cli || install -m 755 "$tmp/kit/whisper-cli" "$TOOLS/bin/whisper-cli"
 
 say "2/6 Video tools"
@@ -73,14 +74,24 @@ if have hyperframes; then say "    HyperFrames is already here"; else
 fi
 [ -z "$old" ] && [ ! -x "$TOOLS/node/bin/node" ] || ln -sf "$TOOLS/node/bin/node" "$TOOLS/bin/node"
 
-say "4/6 The 3D MetalRT engine (Bloodshot $BLOODSHOT, 9 MB)"
-if have bloodshot; then say "    Bloodshot is already here"; else
-  get "$BLOODSHOT_URL" "$tmp/bloodshot.tar.gz" "$BLOODSHOT_SUM"
-  mkdir -p "$tmp/bloodshot" && tar --no-same-owner --no-same-permissions -xzf "$tmp/bloodshot.tar.gz" -C "$tmp/bloodshot" -- bloodshot
-  codesign --verify --strict --check-notarization -R="$BLOODSHOT_REQ" "$tmp/bloodshot/bloodshot" || stop "Bloodshot signature did not verify, so it was not used."
-  install -m 755 "$tmp/bloodshot/bloodshot" "$TOOLS/bin/.bloodshot-new" && mv -f "$TOOLS/bin/.bloodshot-new" "$TOOLS/bin/bloodshot"
-  [ -e "$BIN/bloodshot" ] || ln -sf "$TOOLS/bin/bloodshot" "$BIN/bloodshot"
-fi
+say "4/6 The 3D shots"
+# A bonus: whatever goes wrong here, the editor is still installed.
+shots() {
+  [ "$(sw_vers -productVersion | cut -d. -f1)" -ge 15 ] || { say "    these need macOS 15 or newer, so they are left out"; return 0; }
+  install -m 755 "$tmp/kit/shot-word" "$HOME_DIR/bin/.shot-new" && mv -f "$HOME_DIR/bin/.shot-new" "$HOME_DIR/bin/shot-word" || return 1
+  if [ -e "$TOOLS/oidn/lib/libOpenImageDenoise.dylib" ] || [ -e "$HOME/.local/opt/oidn/lib/libOpenImageDenoise.dylib" ]; then say "    Open Image Denoise is already here"; else
+    (get "$OIDN_URL" "$tmp/oidn.tar.gz" "$OIDN_SUM") || return 1
+    rm -rf "$TOOLS/oidn" && mkdir -p "$TOOLS/oidn" && tar -xzf "$tmp/oidn.tar.gz" -C "$TOOLS/oidn" --strip-components 1 || return 1
+  fi
+  if have bloodshot; then say "    Bloodshot is already here"; else
+    (get "$BLOODSHOT_URL" "$tmp/bloodshot.tar.gz" "$BLOODSHOT_SUM") || return 1
+    mkdir -p "$tmp/bloodshot" && tar --no-same-owner --no-same-permissions -xzf "$tmp/bloodshot.tar.gz" -C "$tmp/bloodshot" -- bloodshot || return 1
+    codesign --verify --strict --check-notarization -R="$BLOODSHOT_REQ" "$tmp/bloodshot/bloodshot" || { say "    the signature of Bloodshot did not verify, so it was not used"; return 1; }
+    install -m 755 "$tmp/bloodshot/bloodshot" "$TOOLS/bin/.bloodshot-new" && mv -f "$TOOLS/bin/.bloodshot-new" "$TOOLS/bin/bloodshot" || return 1
+    [ -e "$BIN/bloodshot" ] || ln -sf "$TOOLS/bin/bloodshot" "$BIN/bloodshot"
+  fi
+}
+shots || say "    left out for now. Everything else works; run this installer again to add them"
 
 say "5/6 The speech model, so it can hear your words (574 MB, once)"
 if ls "$HOME_DIR"/models/ggml-*.bin "$HOME"/.cache/whisper.cpp/ggml-*.bin >/dev/null 2>&1; then say "    already here"; else

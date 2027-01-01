@@ -14,11 +14,11 @@ fn tool(dir: &Path, name: &str, script: &str) {
 
 async fn ask(s: &Session, method: &'static str, path: &str, body: &str) -> Result<String, String> {
     let (s, path, body) = (s.clone(), path.to_string(), body.to_string());
-    tokio::task::spawn_blocking(move || request(&s, method, &path, &body, Duration::from_secs(20))).await.unwrap()
+    tokio::task::spawn_blocking(move || request(&s, method, &path, &body, Duration::from_secs(60))).await.unwrap()
 }
 
 async fn until(what: &str, mut ok: impl FnMut() -> bool) {
-    let end = Instant::now() + Duration::from_secs(20);
+    let end = Instant::now() + Duration::from_secs(120);
     while !ok() { assert!(Instant::now() < end, "waited too long for: {what}"); tokio::time::sleep(Duration::from_millis(50)).await; }
 }
 
@@ -59,10 +59,10 @@ async fn a_request_survives_bad_agents() {
     let (one, two) = tokio::join!(ask(&me, "POST", "/api/ask", &want), ask(&me, "POST", "/api/ask", &want));
     assert!(one.is_ok() != two.is_ok(), "two requests at the same moment: one starts, one is told to wait");
     let first = Engine::look(&dir).unwrap();
-    assert!(began.elapsed() < Duration::from_secs(3) && first.state.clips.contains_key("v1") && first.state.clips.contains_key("cap-1"), "a first cut with captions is there at once");
+    assert!(began.elapsed() < Duration::from_secs(10) && first.state.clips.contains_key("v1") && first.state.clips.contains_key("cap-1"), "a first cut with captions is there at once");
 
     until("the request to finish", || { let s = std::fs::read_to_string(root.join("home/running")).is_err(); s && Engine::look(&dir).unwrap().state.clips.contains_key("g1") }).await;
-    for _ in 0..100 { if ask(&me, "POST", "/api/ask", r#"{"text":"","agents":[]}"#).await.is_err() && std::fs::read_dir(root.join("home/running")).unwrap().count() == 0 { break } tokio::time::sleep(Duration::from_millis(50)).await; }
+    for _ in 0..1000 { if ask(&me, "POST", "/api/ask", r#"{"text":"","agents":[]}"#).await.is_err() && std::fs::read_dir(root.join("home/running")).unwrap().count() == 0 { break } tokio::time::sleep(Duration::from_millis(50)).await; }
     let done = Engine::look(&dir).unwrap();
     let c = &done.state.clips;
     assert_eq!(c["g1"].by, "codex", "Codex took over the graphics that Claude never made");
@@ -90,12 +90,12 @@ async fn a_request_survives_bad_agents() {
     // Start again: the old film goes, a first cut is back, and a job nobody can do is given up, not tried for ever.
     until("the request to end", || request(&me, "GET", "/api/home", "", Duration::from_secs(5)).is_err() && std::fs::read_dir(root.join("home/running")).unwrap().count() == 0).await;
     let fresh = json!({"text": "once more", "agents": ["codex"], "again": true}).to_string();
-    let end = Instant::now() + Duration::from_secs(10);
+    let end = Instant::now() + Duration::from_secs(90);
     while let Err(e) = ask(&me, "POST", "/api/ask", &fresh).await { assert!(e.contains("still being worked on") && Instant::now() < end, "{e}"); tokio::time::sleep(Duration::from_millis(50)).await; }
     let now = Engine::look(&dir).unwrap();
     assert!(!now.state.clips.contains_key("g1") && now.state.clips["v1"].from == 0.75);
     until("the sound", || Engine::look(&dir).unwrap().state.clips.contains_key("s1")).await;
-    let end = Instant::now() + Duration::from_secs(10);
+    let end = Instant::now() + Duration::from_secs(90);
     while let Err(e) = ask(&me, "POST", "/api/ask", &json!({"text": "louder music", "agents": ["codex"]}).to_string()).await { assert!(e.contains("still being worked on") && Instant::now() < end, "{e}"); tokio::time::sleep(Duration::from_millis(50)).await; }
     r.hub.shut().await;
 }

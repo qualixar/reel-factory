@@ -8,7 +8,7 @@ fn words(list: &[(&str, f64, f64)]) -> Vec<Word> {
 fn project(dir: &Path) -> Engine {
     let mut e = Engine::create(dir, Project::default()).unwrap();
     e.media.push(Media {
-        name: "take1".into(), file: "take1.mp4".into(), dur: 10.0, width: 1920, height: 1080, has_audio: true, strip: 20, strip_step: 0.5, peaks: vec![], cutout: None,
+        name: "take1".into(), file: "take1.mp4".into(), dur: 10.0, width: 1920, height: 1080, has_audio: true, strip: 20, strip_step: 0.5, peaks: vec![], cutout: None, made: String::new(),
         words: words(&[("every", 1.0, 1.3), ("prompt", 1.3, 1.9), ("every", 5.0, 5.2), ("real", 5.2, 5.5), ("clip", 5.5, 5.9), ("you", 5.9, 6.1)]),
     });
     e.save_media().unwrap();
@@ -386,8 +386,7 @@ fn transparent_3d_plate_layers_on_graphics_and_checks_its_source() {
     let mut e = project(d.path());
     e.media.push(Media {
         name: "cup3d".into(), file: "cup3d.webm".into(), dur: 3.0, width: 1080, height: 1920,
-        has_audio: false, strip: 6, strip_step: 0.5, peaks: vec![], words: vec![], cutout: None,
-    });
+        has_audio: false, strip: 6, strip_step: 0.5, peaks: vec![], words: vec![], cutout: None, made: String::new() });
     e.save_media().unwrap();
     assert!(go(&mut e, "claude", r#"{"do":"add","id":"p0","track":"graphics","start":0,"dur":2,"fx":"plate","text":"missing"}"#).unwrap_err().contains("plate text"));
     go(&mut e, "reel", r#"{"do":"add","id":"v1","track":"video","start":0,"dur":4,"in":0,"src":"take1"}"#).unwrap();

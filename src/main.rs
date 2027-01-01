@@ -1,4 +1,4 @@
-use live_editor::{bloodshot, client, compile, cutout, engine::{lock, Engine}, fx, hub, mcp, media, model::Project, server, teach};
+use live_editor::{bloodshot, client, compile, cutout, engine::{lock, Engine}, fx, hub, mcp, media, model::Project, recipe, server, teach};
 use std::{
     io::Read,
     path::{Path, PathBuf},
@@ -18,9 +18,14 @@ const HELP: &str = "reel: a live video editor for coding agents, on HyperFrames
   reel new <folder> [--title T] [--size 1080x1920] [--fps 30]
                                                      start a project
   reel import <file> [--name N]                      add a video or sound, and hear its words
-  reel bloodshot <film> [--name N] [--dur S] [--transparent yes|no] [--set K=V]
-                                                     render a 3D MetalRT plate in Bloodshot and import it
+  reel bloodshot word --text REAL [--src S] [--in SECS] [--at SECS] [--dur SECS] [--metal gold|chrome|copper|red]
+                [--wall indigo|crimson|ember|slate] [--quality draft|high] [--sound yes]
+                                                     the word lands in 3D metal behind the speaker as they say it
+  reel bloodshot <scene> [--name N] [--dur S] [--transparent yes|no] [--set K=V]
+                                                     render your own Bloodshot scene and bring it in
   reel cutout <source>                               cut the speaker out, so graphics can go behind them
+  reel recipe save <name>                            keep how this reel was made, to use on another clip or to share
+  reel recipe use <name> | add <file> | list         read a recipe and follow it, take one in, or see them all
   reel do                                            send edits, one JSON object per line on stdin
   reel say <text>                                    tell the person what you are doing
   reel state                                         the timeline as it is now
@@ -34,7 +39,8 @@ const HELP: &str = "reel: a live video editor for coding agents, on HyperFrames
   reel teach [off]                                   tell the agents on this Mac that Reel Factory exists
   reel mcp                                           serve these as MCP tools on stdin and stdout
   reel render [--quality draft|standard|high]        make the MP4
-  reel qa [file]                                     run Bloodshot flash, picture and audio QA on a video
+  reel qa [file] [--json yes]                        check a finished video for flashes, picture faults and sound faults
+  reel version                                       which version this is
 
   reel app [--port 4600]                             run it in this terminal, without a browser
 
@@ -53,6 +59,7 @@ impl Args {
         while let Some(a) = it.next() {
             match a.strip_prefix("--") {
                 Some("help") => words.insert(0, "help".into()),
+                Some("version") => words.insert(0, "version".into()),
                 Some(name) => flags.push((name.to_string(), it.next().ok_or(format!("--{name} needs a value"))?)),
                 None => words.push(a),
             }
@@ -186,14 +193,20 @@ fn import(a: &Args) -> Result<String, String> {
 
 fn bloodshot_shot(a: &Args) -> Result<String, String> {
     let dir = a.project()?;
-    let film = a.words.get(1).ok_or("give a Bloodshot film (`celadon`, `copper_relay`, a `.json` project, or a compiled `.blood` scene)")?;
+    let film = a.words.get(1).ok_or("give a shot: `word`, a Bloodshot `.json` project, or a compiled `.blood` scene")?;
     let dur = a.flag("dur").map(|d| d.parse::<f64>().map_err(|_| "bad --dur")).transpose()?;
     let transparent = match a.flag("transparent").unwrap_or("yes") {
         "yes" | "true" | "1" => true,
         "no" | "false" | "0" => false,
         other => return Err(format!("--transparent {other:?}: use yes or no")),
     };
-    let sets = a.flags_of("set");
+    let mut sets = a.flags_of("set");
+    if film == "word" {
+        for k in ["text", "src", "in", "at", "metal", "wall", "quality", "sound"] {
+            if let Some(v) = a.flag(k) { sets.push(format!("{k}={v}")) }
+        }
+        live_editor::word::read(&sets)?;
+    }
     if closed(&dir).is_err() {
         let body = serde_json::json!({
             "film": film,
@@ -215,7 +228,7 @@ fn bloodshot_shot(a: &Args) -> Result<String, String> {
     let default_name = studio_source_name(film, &e.media);
     let name = a.flag("name").unwrap_or(&default_name);
     let p = &e.state.project;
-    let m = bloodshot::render_and_import(&dir, &bloodshot::Shot {
+    let (m, tip) = bloodshot::render_and_import(&dir, &bloodshot::Shot {
         film,
         name,
         size: (p.width, p.height),
@@ -224,7 +237,7 @@ fn bloodshot_shot(a: &Args) -> Result<String, String> {
         transparent,
         sets: &sets,
     })?;
-    let line = format!("{}: {:.2}s, {}x{} ({})", m.name, m.dur, m.width, m.height, m.file);
+    let line = format!("{}: {:.2}s, {}x{} ({})\n{tip}", m.name, m.dur, m.width, m.height, m.file).trim_end().to_string();
     e.media.retain(|x| x.name != m.name);
     e.media.push(m);
     e.save_media()?;
@@ -250,11 +263,13 @@ fn qa_video(a: &Args) -> Result<String, String> {
                 .map(|f| f.path())
                 .filter(|p| p.extension().is_some_and(|e| e == "mp4" || e == "webm" || e == "mov"))
                 .collect();
-            renders.sort();
+            renders.sort_by_key(|f| std::fs::metadata(f).and_then(|m| m.modified()).ok());
             renders.pop().ok_or("no rendered video yet; run `reel render` or pass a file path")?
         }
     };
-    serde_json::to_string_pretty(&bloodshot::qa(&video)?).map_err(|e| e.to_string())
+    let found = bloodshot::qa(&video)?;
+    if a.flag("json") == Some("yes") { return serde_json::to_string_pretty(&found).map_err(|e| e.to_string()) }
+    Ok(format!("{}\n{}", video.display(), bloodshot::in_words(&found)))
 }
 
 /// An error while the project is open in the app, which then has to do the work.
@@ -420,6 +435,18 @@ fn quit_app() -> Result<String, String> {
     Ok("stopped".into())
 }
 
+fn recipes(a: &Args) -> Result<String, String> {
+    let shelf = recipe::folder()?;
+    let name = || a.words.get(2).map(String::as_str).ok_or("give the recipe's name");
+    match a.words.get(1).map_or("list", String::as_str) {
+        "save" => recipe::save(&shelf, &a.project()?, name()?),
+        "show" | "use" => recipe::show(&shelf, name()?),
+        "add" => recipe::add(&shelf, Path::new(a.words.get(2).ok_or("give the recipe file")?)),
+        "list" => Ok(recipe::list(&shelf)),
+        other => Err(format!("recipe {other:?}: use save, use, add or list")),
+    }
+}
+
 fn rules() -> Result<String, String> {
     let (file, text) = (teach::rules_file()?, teach::rules()?);
     Ok(if text.is_empty() { format!("No rules yet. Write them, in plain words, in {}", file.display()) } else { format!("{text}\n\nChange them in {}", file.display()) })
@@ -446,6 +473,7 @@ fn run() -> Result<String, String> {
         "import" => import(&a),
         "bloodshot" => bloodshot_shot(&a),
         "cutout" => cut_out(&a),
+        "recipe" => recipes(&a),
         "words" => words(&a),
         "fx" => effects(&a),
         "state" => state_of(&a.project()?),
@@ -467,6 +495,7 @@ fn run() -> Result<String, String> {
         }
         "render" => call(&a, "POST", &format!("/api/render?quality={}", a.flag("quality").unwrap_or("draft")), "", 1800),
         "qa" => qa_video(&a),
+        "version" => Ok(format!("reel {}", env!("CARGO_PKG_VERSION"))),
         "helper-name" => Ok(cutout::helper_name()),
         "help" => Ok(HELP.trim_end().into()),
         other => Err(format!("unknown command {other:?}\n\n{HELP}")),

@@ -16,6 +16,8 @@ pub mod mcp;
 pub mod media;
 pub mod model;
 pub mod plan;
+pub mod recipe;
 pub mod server;
 pub mod studio;
 pub mod teach;
+pub mod word;

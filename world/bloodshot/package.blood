@@ -1,5 +1,0 @@
-Package {
-    name: "reel_bloodshot"
-    version: "0.2.0"
-    entry: "reel_bloodshot.main"
-}

@@ -175,6 +175,9 @@ pub struct Media {
     /// The speaker without the background, if `reel cutout` has run.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cutout: Option<Cutout>,
+    /// How this source was made, if Reel Factory made it: `word REAL, metal gold, wall indigo`.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub made: String,
 }
 
 /// A see-through video of the speaker, cropped to where they are. All places are parts of the source picture.

@@ -229,6 +229,7 @@ const BUNDLED: &[(&str, &[u8])] = &[
     ("assets/fonts/OFL-Anton.txt", include_bytes!("../assets/fonts/OFL-Anton.txt")),
     ("assets/fonts/OFL-Geist.txt", include_bytes!("../assets/fonts/OFL-Geist.txt")),
     ("assets/sfx/sfx.json", include_bytes!("../assets/sfx/sfx.json")),
+    ("assets/sfx/landing.ogg", include_bytes!("../assets/sfx/landing.ogg")),
     ("assets/sfx/click.ogg", include_bytes!("../assets/sfx/click.ogg")),
     ("assets/sfx/ding.ogg", include_bytes!("../assets/sfx/ding.ogg")),
     ("assets/sfx/impact.ogg", include_bytes!("../assets/sfx/impact.ogg")),

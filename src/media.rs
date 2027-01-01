@@ -30,6 +30,11 @@ fn has_alpha_stream(s: &Value) -> bool {
     tag_alpha || ["yuva", "rgba", "bgra", "argb", "abgr", "gbrap"].iter().any(|p| pix.starts_with(p))
 }
 
+/// Width and height of a video.
+pub fn size_of(path: &Path) -> Result<(u32, u32), String> {
+    probe(path)?.size.ok_or(format!("{} has no picture", path.display()))
+}
+
 fn probe(path: &Path) -> Result<Probed, String> {
     let out = run(Command::new("ffprobe").args(["-v", "error", "-show_streams", "-show_format", "-of", "json"]).arg(path))?;
     let v: Value = serde_json::from_slice(&out).map_err(|e| e.to_string())?;
@@ -218,5 +223,5 @@ pub fn import(dir: &Path, file: &Path, name: &str) -> Result<Media, String> {
         words = heard?;
     }
     let (width, height) = size.unwrap_or((0, 0));
-    Ok(Media { name: name.into(), file: target, dur, width, height, has_audio, strip, strip_step, peaks: loud, words, cutout: None })
+    Ok(Media { name: name.into(), file: target, dur, width, height, has_audio, strip, strip_step, peaks: loud, words, cutout: None, made: String::new() })
 }

@@ -524,8 +524,8 @@ pub async fn bloodshot(Ctx(app): Ctx<Arc<App>>, body: String) -> Reply {
     let rendered = tokio::task::spawn_blocking(move || {
         bshot::render_and_import(&dir, &bshot::Shot { film: &film, name: &source, size, fps, dur, transparent, sets: &sets })
     }).await.map_err(bad)?;
-    match rendered.and_then(|m| {
-        let summary = format!("{}: {:.2}s, {}x{} ({})", m.name, m.dur, m.width, m.height, m.file);
+    match rendered.and_then(|(m, tip)| {
+        let summary = format!("{}: {:.2}s, {}x{} ({})\n{tip}", m.name, m.dur, m.width, m.height, m.file).trim_end().to_string();
         let v = json!({"name": m.name, "file": m.file, "dur": m.dur, "width": m.width, "height": m.height, "summary": summary});
         app.add_media(m).map(|_| v)
     }) {

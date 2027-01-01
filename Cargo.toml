@@ -1,6 +1,6 @@
 [package]
 name = "live-editor"
-version = "0.2.0"
+version = "0.1.0"
 edition = "2021"
 license = "MIT"
 description = "Live video editor for coding agents, built in Rust on HyperFrames and Bloodshot MetalRT"
@@ -19,6 +19,7 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "sync", "process", "io-util", "time", "signal"] }
 tokio-stream = { version = "0.1", features = ["sync"] }
+ttf-parser = { version = "0.25", default-features = false, features = ["std"] }
 tower = { version = "0.5", features = ["util"] }
 tower-http = { version = "0.6", features = ["fs", "set-header"] }
 

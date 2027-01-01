@@ -1,14 +1,12 @@
 //! Render deterministic 3D MetalRT plates and run picture/audio QA with `bloodshot`.
 //! Installed alongside `reel` by `install.sh`, so agents can verify a shot on the CPU
 //! in milliseconds (`--lint --json`) and layer straight-alpha VP9 WebM 3D props onto the timeline.
-use crate::{media, model::{valid_id, Media}};
-use serde_json::Value;
+use crate::{media, model::{valid_id, Media}, word};
+use serde_json::{json, Value};
 use std::{
     path::{Path, PathBuf},
     process::Command,
 };
-
-const BUILTIN_FILMS: &[&str] = &["celadon", "copper_relay"];
 
 /// Find `bloodshot` in `BLOODSHOT_BIN`, `PATH`, or the folders `install.sh` uses.
 pub fn find_bin() -> Option<PathBuf> {
@@ -28,7 +26,7 @@ pub fn find_bin() -> Option<PathBuf> {
 }
 
 pub struct Shot<'a> {
-    /// `"celadon"`, `"copper_relay"`, a `.json` `bloodshot project` file, or a compiled `.blood` scene binary.
+    /// `"word"`, a `.json` `bloodshot project` file, or a compiled `.blood` scene binary.
     pub film: &'a str,
     /// Source name in `media/` (e.g. `"cup3d"`).
     pub name: &'a str,
@@ -75,15 +73,11 @@ pub fn check_lint_json(raw: &str) -> Result<(), String> {
 }
 
 enum Target {
-    Builtin(String),
     ProjectJson(PathBuf),
     Binary(PathBuf),
 }
 
 fn resolve_target(film: &str) -> Result<Target, String> {
-    if BUILTIN_FILMS.contains(&film) {
-        return Ok(Target::Builtin(film.to_string()));
-    }
     let p = Path::new(film);
     if p.extension().is_some_and(|e| e == "json") {
         let full = p.canonicalize().map_err(|e| format!("{film}: {e}"))?;
@@ -94,12 +88,28 @@ fn resolve_target(film: &str) -> Result<Target, String> {
         return Ok(Target::Binary(full));
     }
     Err(format!(
-        "unknown Bloodshot film {film:?}: use `celadon`, `copper_relay`, a `.json` Bloodshot project, or a compiled `.blood` scene executable"
+        "unknown Bloodshot film {film:?}: use `word`, a `.json` Bloodshot project, or a compiled `.blood` scene executable"
     ))
 }
 
-/// Run CPU pre-render lint (`~7-24 ms`), render the 3D MetalRT plate, and import it into `media/`.
-pub fn render_and_import(dir: &Path, shot: &Shot<'_>) -> Result<Media, String> {
+/// The word shot brings the speaker and their sound with it, so it goes on the video track, with its landing under it.
+fn word_shot(dir: &Path, shot: &Shot<'_>) -> Result<(Media, String), String> {
+    let ask = word::read(shot.sets)?;
+    let work = dir.join(".reel/bloodshot");
+    std::fs::create_dir_all(&work).map_err(|e| format!("cannot create {}: {e}", work.display()))?;
+    let file = work.join(format!("{}.mp4", shot.name));
+    let hit = word::render(dir, &ask, shot.size, shot.fps, shot.dur, &file)?;
+    let made = media::import(dir, &file, shot.name);
+    let _ = std::fs::remove_file(&file);
+    let m = Media { made: format!("word {}, metal {}, wall {}", ask.text, ask.metal, ask.wall), ..made? };
+    let tip = format!("It lands at {hit:.2} s. To place it at 0 with its sound:\n{}\n{}",
+        json!({"do": "add", "id": shot.name, "track": "video", "src": shot.name, "in": 0, "start": 0, "dur": (m.dur * 100.0).floor() / 100.0}),
+        json!({"do": "add", "id": format!("{}-sound", shot.name), "track": "sound", "src": "landing", "start": ((hit - 0.3).max(0.0) * 100.0).round() / 100.0, "dur": 2.7f64.min(m.dur - (hit - 0.3).max(0.0))}));
+    Ok((m, tip))
+}
+
+/// Run CPU pre-render lint (`~7-24 ms`), render the 3D MetalRT plate, and import it into `media/`. Also says what to do next, if there is something to say.
+pub fn render_and_import(dir: &Path, shot: &Shot<'_>) -> Result<(Media, String), String> {
     if !valid_id(shot.name) {
         return Err(format!("bad source name {:?}: use a-z, 0-9 and -", shot.name));
     }
@@ -111,6 +121,7 @@ pub fn render_and_import(dir: &Path, shot: &Shot<'_>) -> Result<Media, String> {
     for kv in shot.sets {
         check_set(kv)?;
     }
+    if shot.film == "word" { return word_shot(dir, shot) }
     let bin = find_bin().ok_or("bloodshot is not installed yet; run install.sh to set up the 3D MetalRT engine")?;
     let target = resolve_target(shot.film)?;
 
@@ -135,21 +146,6 @@ pub fn render_and_import(dir: &Path, shot: &Shot<'_>) -> Result<Media, String> {
     };
 
     match &target {
-        Target::Builtin(name) => {
-            let mut lint = Command::new(&bin);
-            lint.args(["demo", name, "--lint", "--json"]);
-            add_common(&mut lint);
-            run_lint(&mut lint)?;
-
-            let mut render = Command::new(&bin);
-            render.args(["demo", name]);
-            add_common(&mut render);
-            if shot.transparent {
-                render.arg("--transparent");
-            }
-            render.arg("-o").arg(&out_file);
-            media::run(&mut render)?;
-        }
         Target::Binary(exe) => {
             let mut lint = Command::new(exe);
             lint.args(["--lint", "--json"]);
@@ -179,7 +175,7 @@ pub fn render_and_import(dir: &Path, shot: &Shot<'_>) -> Result<Media, String> {
 
     let imported = media::import(dir, &out_file, shot.name);
     let _ = std::fs::remove_file(&out_file);
-    imported
+    imported.map(|m| (m, String::new()))
 }
 
 /// Run Bloodshot WCAG 2.3.1 flash, picture-health, and audio QA on a video file.
@@ -202,6 +198,30 @@ pub fn qa(video: &Path) -> Result<Value, String> {
     Err(format!("bloodshot qa failed: {}", err.trim()))
 }
 
+/// The findings in words. Loudness is advice; the rest are faults.
+pub fn in_words(v: &Value) -> String {
+    let mut out = vec![];
+    for (part, name) in [("picture", "picture"), ("video_audio", "picture with sound"), ("audio", "sound")] {
+        for (check, ok) in v[part]["checks"].as_object().into_iter().flatten() {
+            if *ok != Value::Bool(false) { continue }
+            out.push(match check.as_str() {
+                "lufs" => format!("- loudness is {:.1} LUFS; phones and apps play at about -14, so {}", v[part]["integrated_lufs"].as_f64().unwrap_or(0.0), if v[part]["integrated_lufs"].as_f64().unwrap_or(0.0) < -14.0 { "raise the volume" } else { "lower the volume" }),
+                "sof_chop" => "- the sound starts suddenly; begin a little before the first word".into(),
+                "eof_chop" => "- the sound is cut off at the end; let it run a little longer".into(),
+                "clipping" | "true_peak" => "- the sound is too loud in places and will crackle; lower the volume".into(),
+                "clicks" => "- there are clicks in the sound".into(),
+                other => format!("- the {name} did not pass the {} check", other.replace('_', " ")),
+            });
+        }
+    }
+    out.dedup();
+    match (out.is_empty(), v["passed"] == true) {
+        (true, true) => "Nothing wrong was found in the picture or the sound.".into(),
+        (true, false) => "Something did not pass. For all the details: reel qa --json yes".into(),
+        _ => out.join("\n"),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -211,6 +231,15 @@ mod tests {
         assert!(check_lint_json(r#"{"clean":true,"frames":120,"findings":{"total":0}}"#).is_ok());
         let err = check_lint_json(r#"{"clean":false,"findings":{"total":2},"first_defect":{"kind":"overflow","frame":14}}"#).unwrap_err();
         assert!(err.contains("2 defect(s)") && err.contains("overflow"), "{err}");
+    }
+
+    #[test]
+    fn findings_are_said_in_words() {
+        let bad = json!({"passed": false, "picture": {"checks": {"black": true}}, "audio": {"integrated_lufs": -19.2, "checks": {"lufs": false, "eof_chop": false, "dc": true}}});
+        let said = in_words(&bad);
+        assert!(said.contains("-19.2 LUFS") && said.contains("raise") && said.contains("cut off at the end") && !said.contains("dc"), "{said}");
+        assert!(in_words(&json!({"passed": true, "audio": {"checks": {"dc": true}}})).starts_with("Nothing wrong"));
+        assert!(in_words(&json!({"passed": false})).contains("--json"));
     }
 
     #[test]

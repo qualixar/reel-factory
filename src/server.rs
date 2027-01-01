@@ -228,7 +228,7 @@ fn reply(v: Value) -> Response {
 pub const STALE: &str = "not allowed: this job has ended, or the editor was started again";
 
 /// What a command or an agent may call. Everything else is for the person.
-const OPEN_TO_COMMANDS: &[&str] = &["/api/state", "/api/view", "/api/do", "/api/fx", "/api/wait", "/api/files", "/api/render", "/api/import", "/api/cutout"];
+const OPEN_TO_COMMANDS: &[&str] = &["/api/state", "/api/view", "/api/do", "/api/fx", "/api/wait", "/api/files", "/api/render", "/api/import", "/api/cutout", "/api/bloodshot"];
 const OPEN_TO_AGENTS: &[&str] = &["/api/state", "/api/view", "/api/do", "/api/fx", "/api/wait", "/api/files"];
 
 /// The hub has checked the address and the page. This checks what the caller carries.
