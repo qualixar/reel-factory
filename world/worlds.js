@@ -120,7 +120,7 @@ export function worlds({ canvas, beats, cuts, screens = [], dur, brand }) {
     mesh.frustumCulled = false; scene.add(mesh);
     return { draw(t, b) {
       const back = b.name === "end", k = (t - b.at) / b.len, open = back ? 1 - step(k, 0, 0.3) : b.p?.stay ? 0 : step(k, 0.3, 0.86);
-      u.open.value = open * 1.6; u.t.value = t; u.view.value.copy(back ? look(mix(0.66, 0.9, step(k, 0.05, 0.5)), mix(0.04, 0.17, step(k, 0.05, 0.5))) : look(0.66, 0.04));
+      u.open.value = open * 1.6; u.t.value = t; u.view.value.copy(back ? look(mix(0.66, 1.04, step(k, 0.05, 0.5)), mix(0.04, 0.215, step(k, 0.05, 0.5))) : look(0.66, 0.04));
       const turn = back ? step(k, 0.05, 1) : 1 - ease(clamp(k / 0.72)), push = back ? 0 : (1 - out(k / 0.3)) * 9;
       head3(cam, turn * 0.5 + Math.sin(t * 2.3) * 0.02, -0.08 * turn, FAR + turn * 4.2 - push * 0.45, turn * -2.0, turn * 0.3, turn * 0.05); paint("#0d1024"); return [scene, cam];
     } };
@@ -335,7 +335,7 @@ export function worlds({ canvas, beats, cuts, screens = [], dur, brand }) {
   function marks(t, b) {
     const k = (t - b.at) / b.len;
     // Where each cursor is, in the 1080 by 1920 frame. It works: it holds, cuts, drags, then leaves.
-    const P = { bricks: [[[0, [800, 600]], [0.3, [740, 660]], [0.62, [752, 640]], [1, [640, 760]]], [[0, [40, 1500]], [0.34, [70, 1230]], [0.64, [52, 1260]], [1, [60, 1150]]], [[0, [640, 1620]], [0.38, [610, 1490]], [0.66, [630, 1510]], [1, [560, 1400]]]] };
+    const P = { bricks: [[[0, [800, 600]], [0.3, [740, 660]], [0.62, [752, 640]], [1, [640, 760]]], [[0, [70, 1330]], [0.34, [90, 1190]], [0.64, [76, 1210]], [1, [84, 1100]]], [[0, [470, 1390]], [0.38, [440, 1300]], [0.66, [456, 1315]], [1, [560, 1400]]]] };
     hands.forEach((m, i) => {
       let x = -999, y = 0, s = 1;
       if (P[b.name]) [x, y] = flow(P[b.name][i], k);
@@ -343,8 +343,8 @@ export function worlds({ canvas, beats, cuts, screens = [], dur, brand }) {
       if (b.name === "mac" || b.name === "screen" || b.name === "show") { const e = out((t - b.at - 0.1 - i * 0.07) / 0.5), a = t * 1.6 + i * 2.1; x = mix([1300, -300, 1300][i], [690, 90, 470][i] + Math.cos(a) * 46, e); y = mix([500, 1500, 1900][i], [700, 1010, 1190][i] + Math.sin(a * 1.3) * 60, e); if (b.name === "show" && !b.p?.hands) x = -999; }
       m.visible = x > -700; m.position.set(x + 190, y + 90, 1); m.scale.setScalar(s);
     });
-    titles.forEach(({ b: own0, m }) => { const s = t - own0.at, on = s >= 0 && s < own0.len, e = out(s / 0.16), bye = own0.name === "bricks" ? 1 : 1 - ease((s - own0.len + 0.07) / 0.07); m.visible = on; m.material.opacity = bye; m.position.set(540, own0.name === "bricks" ? 372 : 392, 2); m.scale.setScalar(mix(own0.name === "bricks" ? 1.06 : 1.16, 1, e)); });
-    if (logo) { const s = t - ending.at - ending.len * 0.34, e = out(s / 0.2); logo.visible = s > 0; logo.material.opacity = clamp(s / 0.06); logo.position.set(540, 1210, 3); logo.scale.setScalar(mix(1.5, 1, e)); }
+    titles.forEach(({ b: own0, m }) => { const s = t - own0.at, on = s >= 0 && s < own0.len, e = out(s / 0.16), bye = own0.name === "bricks" ? 1 : 1 - ease((s - own0.len + 0.07) / 0.07); m.visible = on; m.material.opacity = bye; m.position.set(540, own0.name === "bricks" ? 408 : 392, 2); m.scale.setScalar(mix(own0.name === "bricks" ? 1.06 : 1.16, 1, e)); });
+    if (logo) { const s = t - ending.at - ending.len * 0.34, e = out(s / 0.2); logo.visible = s > 0; logo.material.opacity = clamp(s / 0.06); logo.position.set(540, 1120, 3); logo.scale.setScalar(mix(1.5, 1, e) * 0.9); }
   }
 
   // ---- joining the worlds ----

@@ -21,8 +21,8 @@ Set up Qualixar Reel Factory on my Mac. Follow https://github.com/qualixar/reel-
 
 Your agent asks you two or three questions, installs what is missing, and opens the app. You do not need Node.js, Homebrew, Git, a password or any coding.
 
-<p align="center"><img src="docs/images/live.gif" width="100%" alt="A screen recording of Reel Factory. Three agents work on one timeline, and the picture changes as each edit lands."></p>
-<p align="center"><sub>A real run, sped up four times. The coloured cursors are the three agents.</sub></p>
+<p align="center"><img src="docs/images/live.gif" width="100%" alt="The developer view of Reel Factory. Edits stream in as code while three agents fill the timeline, and the film on the right changes with each one."></p>
+<p align="center"><sub>The developer view: a replay of a real run, sped up. Every line of code is one edit landing on the timeline.</sub></p>
 
 ## How it goes
 
