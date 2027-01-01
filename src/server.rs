@@ -229,14 +229,20 @@ const OPEN_TO_COMMANDS: &[&str] = &["/api/state", "/api/view", "/api/do", "/api/
 const OPEN_TO_AGENTS: &[&str] = &["/api/state", "/api/view", "/api/do", "/api/fx", "/api/wait", "/api/files"];
 
 /// The hub has checked the address and the page. This checks what the caller carries.
+/// Say no, after hearing the request out. Hanging up in the middle of it would lose the reason on the way back.
+pub async fn refuse(req: Request, why: &'static str) -> Response {
+    let _ = axum::body::to_bytes(req.into_body(), 1_000_000).await;
+    (StatusCode::FORBIDDEN, why).into_response()
+}
+
 async fn guard(Ctx(app): Ctx<Arc<App>>, mut req: Request, next: Next) -> Response {
     let query = req.uri().query().unwrap_or("");
     let given = req.headers().get("x-reel-token").and_then(|v| v.to_str().ok()).or_else(|| query.split('&').find_map(|q| q.strip_prefix("token="))).unwrap_or("").to_string();
     let path = req.uri().path().to_string();
-    let Some(caller) = app.caller(&given) else { return (StatusCode::FORBIDDEN, STALE).into_response() };
+    let Some(caller) = app.caller(&given) else { return refuse(req, STALE).await };
     let may = match caller { Caller::Person => true, Caller::Command => OPEN_TO_COMMANDS.contains(&path.as_str()), Caller::Ticket(_) => OPEN_TO_AGENTS.contains(&path.as_str()) };
     if !may {
-        return (StatusCode::FORBIDDEN, "only the person can do that, in the editor").into_response();
+        return refuse(req, "only the person can do that, in the editor").await;
     }
     app.touch();
     req.extensions_mut().insert(caller);

@@ -26,7 +26,9 @@ export const film = (path) => `http://${location.hostname}:${store.filmPort}${st
 export const source = (name) => store.media.find((m) => m.name === name);
 
 export async function api(path, body) {
-  const r = await fetch(base + path, { method: body === undefined ? "GET" : "POST", headers: { "X-Reel-Token": token }, body });
+  let r;
+  // No answer at all means the app is closed. The page says so once, at the top, instead of "Failed to fetch" for every try.
+  try { r = await fetch(base + path, { method: body === undefined ? "GET" : "POST", headers: { "X-Reel-Token": token }, body }); } catch { emit("lost"); throw Object.assign(new Error("Reel Factory is closed."), { closed: true }); }
   const text = await r.text();
   if (!r.ok) throw new Error(text);
   return JSON.parse(text);
@@ -88,11 +90,12 @@ export async function load() {
   emit("loaded");
 }
 
+let dropped = false;
 export function listen() {
   const live = new EventSource(`${base}/api/live?token=${token}`);
-  let dropped = false;
-  live.onerror = () => { dropped = true; emit("lost", live.readyState === EventSource.CLOSED); };
-  live.onopen = () => { if (dropped) { dropped = false; emit("back"); load(); } };
+  // The browser tries again by itself, except when it was told no. Then we do, so a tab left open comes back with the app.
+  live.onerror = () => { dropped = true; emit("lost"); if (live.readyState === EventSource.CLOSED) setTimeout(listen, 3000); };
+  live.onopen = () => { if (dropped) { dropped = false; emit("back"); load().catch(() => {}); } };
   live.onmessage = (m) => {
     const msg = JSON.parse(m.data);
     if (msg.type === "edits") { shown = new Promise((r) => { onShown = r; }); line = line.then(() => show(msg)); timePaint(msg); emit("film"); }

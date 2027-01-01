@@ -30,7 +30,7 @@ async function draw() {
     $("reels-folder").textContent = h.folder; $("version").textContent = `Version ${h.version}`; $("welcome").hidden = h.welcomed;
     if (!h.projects.length) $("list").append(el("li", "none", "Your reels will be listed here."));
     $("health").textContent = `${h.memory} MB of memory, ${open} open. A reel nobody is using closes after ${h.projectRest} minutes, and Reel Factory quits after ${h.appRest}. Your edits are always saved.`;
-  } catch { say("Reel Factory is not running. Start it with the reel command."); }
+  } catch { say("Reel Factory is closed. Open it from your Applications folder, or type reel, and this page comes back."); }
 }
 
 $("new").onsubmit = async (e) => {
@@ -46,7 +46,7 @@ $("change").onclick = async () => {
   } catch (err) { say(err.message); } finally { $("change").disabled = false; }
 };
 $("later").onclick = async () => { await api("/api/welcomed", "").catch(() => {}); $("welcome").hidden = true; $("name").focus(); };
-$("quit").onclick = async () => { await api("/api/quit", "").catch(() => {}); gone = true; $("list").replaceChildren(); $("health").textContent = ""; $("quit").hidden = true; say("Reel Factory has quit. Nothing is left running. Start it again with the reel command."); };
+$("quit").onclick = async () => { await api("/api/quit", "").catch(() => {}); gone = true; $("list").replaceChildren(); $("health").textContent = ""; $("quit").hidden = true; say("Reel Factory has quit. Nothing is left running. Open it again from your Applications folder, or type reel."); };
 draw();
 // Only while this page is being looked at, so a forgotten tab does not keep the app awake.
 setInterval(() => { if (!document.hidden) draw(); }, 4000);

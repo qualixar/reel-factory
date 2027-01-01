@@ -43,10 +43,10 @@ async function begin() {
   layout.start();
   studio.start();
   await stage.start();
-  await load();
-  listen();
   on("lost", () => { document.body.classList.add("lost"); });
   on("back", () => { document.body.classList.remove("lost"); });
+  await load();
+  listen();
   const asked = new URLSearchParams(location.search).get("mode");
   let kept = null;
   try { kept = localStorage.getItem("mode"); } catch { /* private window */ }

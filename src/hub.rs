@@ -337,7 +337,7 @@ async fn pass(r: Router, req: Request) -> Response {
 async fn door(Ctx(hub): Ctx<Arc<Hub>>, req: Request) -> Response {
     let origin = head(&req, "origin");
     if !local(&req) || !(origin.is_empty() || origin == format!("http://{}", head(&req, "host"))) {
-        return (StatusCode::FORBIDDEN, "not allowed").into_response();
+        return server::refuse(req, "not allowed").await;
     }
     *locked(&hub.used) = Instant::now();
     let person = hub.shared.person.as_str();
@@ -366,7 +366,7 @@ async fn door(Ctx(hub): Ctx<Arc<Hub>>, req: Request) -> Response {
     match path.as_str() {
         "/" if let_in => Html(include_str!("../assets/ui/home.html").replace("{{token}}", person)).into_response(),
         "/" => (StatusCode::FORBIDDEN, Html(LOCKED)).into_response(),
-        p if p.starts_with("/api/") && !person_asks => (StatusCode::FORBIDDEN, "not allowed").into_response(),
+        p if p.starts_with("/api/") && !person_asks => server::refuse(req, "not allowed").await,
         "/api/home" => axum::Json(hub.overview().await).into_response(),
         "/api/close" => json_reply(hub.close(&asked("id"), false).await.map(|_| json!({"ok": true}))),
         "/api/welcomed" => json_reply(write_atomic(&hub.shared.home.join("welcomed"), "yes").map(|_| json!({"ok": true}))),

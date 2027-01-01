@@ -16,7 +16,7 @@ export function toast(text, bad) {
   $("toasts").append(t);
   setTimeout(() => t.remove(), bad ? 9000 : 4500);
 }
-const quiet = (p) => p.catch((e) => toast(e.message, true));
+const quiet = (p) => p.catch((e) => { if (!e.closed) toast(e.message, true); });
 const chosen = (a) => info.settings.agents[a.id] || { on: false, model: "", effort: "", role: "auto" };
 const ready = (a) => a.installed && a.signedIn;
 
@@ -248,6 +248,6 @@ export function start() {
   $("fresh").onclick = async () => { const b = $("fresh"); b.disabled = true; b.textContent = "Asking…"; await quiet(look(true)); b.disabled = false; b.textContent = "Check for new models"; };
   on("login", (m) => { signing.delete(m.agent); toast(m.ok ? `${SHORT[m.agent]} is signed in.` : `${SHORT[m.agent]} sign-in did not finish.`, !m.ok); quiet(look()); });
   on("job", (m) => { if (m.state !== "running") toast(m.text, m.state === "failed"); else say(m.text); });
-  on("problem", (t) => toast(t, true));
+  on("problem", (t) => { if (!document.body.classList.contains("lost")) toast(t, true); });
   quiet(look());
 }

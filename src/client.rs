@@ -138,7 +138,7 @@ pub fn request(s: &Session, method: &str, path: &str, body: &str, wait: Duration
         "{method} {}{path} HTTP/1.1\r\nHost: 127.0.0.1:{}\r\nX-Reel-Token: {}\r\nContent-Type: application/json\r\nConnection: close\r\nContent-Length: {}\r\n\r\n",
         s.base, s.port, s.token, body.len()
     );
-    c.write_all(head.as_bytes()).and_then(|_| c.write_all(body.as_bytes())).map_err(|e| format!("cannot reach the editor: {e}"))?;
+    c.write_all(&[head.as_bytes(), body.as_bytes()].concat()).map_err(|e| format!("cannot reach the editor: {e}"))?;
     let mut raw = Vec::new();
     c.read_to_end(&mut raw).map_err(|e| format!("no answer from the editor: {e}"))?;
     let text = String::from_utf8_lossy(&raw);
