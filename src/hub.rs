@@ -119,6 +119,9 @@ pub struct Hub {
     _lock: std::fs::File,
 }
 
+/// Another program puts this file in a project it made only for its own work, so the person does not see it among their reels.
+pub const SCRATCH: &str = ".reel/scratch";
+
 /// A place in an address, made from a folder name.
 pub fn slug(name: &str) -> String {
     let mut s: String = name.to_lowercase().chars().map(|c| if c.is_ascii_alphanumeric() { c } else { '-' }).collect();
@@ -158,6 +161,10 @@ impl Hub {
     /// The pages of a project, opening it if it is closed.
     async fn reach(&self, id: &str) -> Result<(Router, Router), String> {
         let mut open = self.open.lock().await;
+        // Its folder was deleted and made again, as programs do with temporary folders. What is open is the old one.
+        if open.get(id).is_some_and(|o| !o.app.is_current()) {
+            if let Some(old) = open.remove(id) { stop_agents(&old.app); }
+        }
         if let Some(o) = open.get(id) {
             o.app.touch();
             return Ok((o.screen.clone(), o.film.clone()));
@@ -192,7 +199,7 @@ impl Hub {
 
     pub async fn overview(&self) -> Value {
         let open = self.open.lock().await;
-        let projects: Vec<Value> = self.known().iter().filter(|k| k.dir.join("reel.json").exists()).map(|k| {
+        let projects: Vec<Value> = self.known().iter().filter(|k| k.dir.join("reel.json").exists() && !k.dir.join(SCRATCH).exists()).map(|k| {
             let title = std::fs::read_to_string(k.dir.join("reel.json")).ok().and_then(|t| serde_json::from_str::<Project>(&t).ok()).map(|p| p.title);
             let o = open.get(&k.id);
             json!({"id": k.id, "title": title, "dir": k.dir, "opened": k.opened, "open": o.is_some(), "viewers": o.map_or(0, |o| o.app.viewers()), "working": o.map_or(vec![], |o| o.app.working())})
@@ -200,14 +207,12 @@ impl Hub {
         json!({"projects": projects, "memory": memory(), "port": self.shared.port(), "filmPort": self.shared.film_port(), "folder": self.new_folder(), "picker": cfg!(target_os = "macos"), "welcomed": self.shared.home.join("welcomed").exists(), "version": env!("CARGO_PKG_VERSION"), "projectRest": PROJECT_REST.as_secs() / 60, "appRest": APP_REST.as_secs() / 60})
     }
 
-    /// Where new reels go: the folder the person chose, else beside the last one, else in the films folder.
+    /// Where new reels go: the folder the person chose, else in the films folder. Never a guess from what was open last,
+    /// which once could be another program's temporary folder.
     fn new_folder(&self) -> PathBuf {
         if let Some(chosen) = std::fs::read_to_string(self.shared.home.join("folder")).ok().map(|t| PathBuf::from(t.trim())).filter(|d| d.is_dir()) { return chosen }
-        let beside = self.known().iter().find(|k| k.dir.exists()).and_then(|k| k.dir.parent().map(Path::to_path_buf));
-        beside.unwrap_or_else(|| {
-            let user = std::env::var_os("HOME").map(PathBuf::from).unwrap_or_default();
-            user.join(if cfg!(target_os = "macos") { "Movies" } else { "Videos" }).join("Reel Factory")
-        })
+        let user = std::env::var_os("HOME").map(PathBuf::from).unwrap_or_default();
+        user.join(if cfg!(target_os = "macos") { "Movies" } else { "Videos" }).join("Reel Factory")
     }
 
     /// Remember where new reels go. It has to be a folder that exists and can be written to.

@@ -252,6 +252,26 @@ async fn the_library_lists_what_is_in_the_folder() {
 }
 
 #[tokio::test]
+async fn a_folder_deleted_and_made_again_opens_afresh() {
+    let up = running().await;
+    let dir = up.d.path().canonicalize().unwrap().join("work");
+    let make = |title: &str| {
+        std::fs::create_dir_all(&dir).unwrap();
+        Engine::create(&dir, Project { title: title.into(), ..Project::default() }).unwrap();
+    };
+    make("one");
+    up.r.hub.open_dir(&dir).await.unwrap();
+    let first = session(&dir).unwrap();
+    std::fs::remove_dir_all(&dir).unwrap();
+    make("two");
+    assert!(session(&dir).is_err(), "the new folder is not open yet");
+    up.r.hub.open_dir(&dir).await.unwrap();
+    let again = session(&dir).unwrap();
+    assert_ne!(first.token, again.token);
+    assert!(ask(&again, "GET", "/api/state", "").await.unwrap().contains("two"));
+}
+
+#[tokio::test]
 async fn the_person_chooses_where_reels_live() {
     let up = running().await;
     let root = up.d.path().canonicalize().unwrap();
@@ -260,6 +280,14 @@ async fn the_person_chooses_where_reels_live() {
     let want = |d: &std::path::Path| serde_json::json!({"dir": d}).to_string();
     // The app's own pages sit at the top, outside any project.
     let app = Session { base: String::new(), ..up.person.clone() };
+    let home = |t: String| serde_json::from_str::<serde_json::Value>(&t).unwrap();
+    let before = home(ask(&app, "GET", "/api/home", "").await.unwrap());
+    assert!(before["folder"].as_str().unwrap().ends_with("Reel Factory"), "until they choose, it is the films folder, never beside what was opened last: {before}");
+    // A project another program made for its own work stays out of the person's list.
+    assert_eq!(before["projects"].as_array().unwrap().len(), 1);
+    std::fs::write(up.dir().join(".reel/scratch"), "").unwrap();
+    assert!(home(ask(&app, "GET", "/api/home", "").await.unwrap())["projects"].as_array().unwrap().is_empty());
+    std::fs::remove_file(up.dir().join(".reel/scratch")).unwrap();
     assert!(ask(&Session { token: up.s.token.clone(), ..app.clone() }, "POST", "/api/folder", &want(&mine)).await.is_err(), "an agent's key cannot move the folder");
     for bad in ["relative/path", "/no/such/folder", "/System"] {
         assert!(ask(&app, "POST", "/api/folder", &want(std::path::Path::new(bad))).await.is_err(), "{bad}");

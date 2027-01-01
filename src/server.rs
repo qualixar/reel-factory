@@ -105,6 +105,10 @@ impl App {
         if same { runs.remove(id); }
         same
     }
+    /// Whether the folder on disk is still the one this opened.
+    pub fn is_current(&self) -> bool {
+        crate::client::session(&self.dir).is_ok_and(|s| s.token == self.token)
+    }
     pub fn halt(&self, id: &str) -> bool {
         self.runs().get(id).is_some_and(|r| r.stop.try_send(()).is_ok())
     }
