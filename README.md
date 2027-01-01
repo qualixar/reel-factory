@@ -7,7 +7,7 @@
 <p align="center">
   <a href="https://github.com/qualixar/reel-factory/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/qualixar/reel-factory?style=for-the-badge&label=%E2%98%85%20Star%20us&color=ffc21a&labelColor=0b0c12"></a>
   <a href="LICENSE"><img alt="Free, MIT licence" src="https://img.shields.io/badge/free-MIT%20licence-2148ff?style=for-the-badge&labelColor=0b0c12"></a>
-  <a href="https://github.com/qualixar/reel-factory/releases"><img alt="Latest release" src="https://img.shields.io/github/v/release/qualixar/reel-factory?style=for-the-badge&color=ff2f18&labelColor=0b0c12"></a>
+  <a href="https://github.com/qualixar/reel-factory/releases"><img alt="Latest release" src="https://img.shields.io/badge/release-v0.1.0-ff2f18?style=for-the-badge&labelColor=0b0c12"></a>
   <img alt="For Macs with Apple silicon" src="https://img.shields.io/badge/mac-Apple%20silicon-f1eadb?style=for-the-badge&labelColor=0b0c12">
 </p>
 

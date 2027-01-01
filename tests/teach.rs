@@ -135,6 +135,9 @@ fn every_manifest_has_this_version() {
         let at = if v["version"].is_string() { &v["version"] } else { &v["plugins"][0]["version"] };
         assert_eq!(at, env!("CARGO_PKG_VERSION"), "{f}");
     }
+    // The badge is a fixed picture, because the live one sometimes says "invalid" on GitHub.
+    let readme = std::fs::read_to_string(root.join("README.md")).unwrap();
+    assert!(readme.contains(concat!("badge/release-v", env!("CARGO_PKG_VERSION"), "-")), "the release badge in README.md");
 }
 
 #[test]
